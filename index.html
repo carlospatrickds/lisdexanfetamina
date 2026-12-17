@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Diário de acompanhamento</title>
+<meta name="claude:search" content="Diário diário interativo para acompanhar o efeito de um medicamento: sono, atenção, emoções, apetite, efeitos adversos e pressão. Mostra gráficos de evolução e gera um resumo para levar à consulta médica. Parecido com um app de habit tracker ou diário de sintomas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef3f5;--card:#fff;--ink:#14232e;--mute:#5b6b76;--line:#d9e2e7;--acc:#0f766e;--acc2:#e0a526;--soft:#dff1ee;
+--s0:#b4443c;--s1:#d9803a;--s2:#e0b73a;--s3:#6fae8a;--s4:#0f766e;
+--head:'Bricolage Grotesque','Trebuchet MS',sans-serif;--body:'Figtree',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1a21;--card:#16252e;--ink:#e8f0f3;--mute:#93a5b0;--line:#27394380;--acc:#43c0b3;--acc2:#f0bf4a;--soft:#143a3a;--s0:#e0665d;--s1:#e8934f;--s2:#e6c354;--s3:#7fc29c;--s4:#43c0b3}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1a21;--card:#16252e;--ink:#e8f0f3;--mute:#93a5b0;--line:#27394380;--acc:#43c0b3;--acc2:#f0bf4a;--soft:#143a3a;--s0:#e0665d;--s1:#e8934f;--s2:#e6c354;--s3:#7fc29c;--s4:#43c0b3}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+main{max-width:720px;margin:0 auto;padding:16px 16px 90px}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.15}
+header{display:flex;align-items:center;gap:16px;padding:8px 0 16px}
+header h1{font-size:26px}header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.ring{flex:none;width:64px;height:64px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;background:var(--bg);padding:8px 0;margin-bottom:8px}
+nav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 6px;font:600 14px var(--body);cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+section.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+section.c h2{font-size:19px;margin-bottom:12px}
+label.f,.lab{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;font:16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{min-height:72px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
+.chip.on{background:var(--soft);border-color:var(--acc);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
+.chip.bad.on{background:#f6dcd7;border-color:var(--s0);box-shadow:inset 0 0 0 1px var(--s0);color:#5a1d17}
+.item{padding:12px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}
+.item b{font-weight:600}.item small{display:block;color:var(--mute);font-size:13px;margin-bottom:8px}
+.sc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sc button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 0 6px;font:700 17px var(--head);cursor:pointer}
+.sc button i{display:block;font:500 10px var(--body);font-style:normal;color:var(--mute);margin-top:1px}
+.sc button.on{color:#fff;border-color:transparent}.sc button.on i{color:#ffffffd9}
+.sc button.on[data-v="0"]{background:var(--s0)}.sc button.on[data-v="1"]{background:var(--s1)}.sc button.on[data-v="2"]{background:var(--s2);color:#2b2200}.sc button.on[data-v="2"] i{color:#2b2200cc}.sc button.on[data-v="3"]{background:var(--s3);color:#06251a}.sc button.on[data-v="3"] i{color:#06251acc}.sc button.on[data-v="4"]{background:var(--s4)}
+:root[data-theme="dark"] .sc button.on[data-v="4"],:root[data-theme="dark"] .sc button.on[data-v="0"]{color:#06161a}
+.dayhead{display:flex;gap:8px;align-items:center}.dayhead button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:18px;cursor:pointer}
+.dayhead input{flex:1;text-align:center;font-weight:600}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat div{background:var(--bg);border-radius:14px;padding:12px}
+.stat b{font:700 26px var(--head);display:block}.stat span{font-size:13px;color:var(--mute)}
+.warn{font-size:13px;color:var(--mute);border-left:3px solid var(--acc2);padding:2px 0 2px 12px;margin:16px 0}
+.bar{display:grid;grid-template-columns:1fr 54px;gap:10px;align-items:center;font-size:14px;margin:9px 0}
+.bar .t{height:9px;background:var(--bg);border-radius:9px;overflow:hidden;margin-top:4px}.bar .t i{display:block;height:100%;border-radius:9px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;min-width:100%}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.btn{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:12px 18px;font:600 15px var(--body);cursor:pointer}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s}.toast.on{opacity:1}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+@media print{nav,.toast,header .ring,.noprint{display:none!important}body{background:#fff;color:#000}section.c{break-inside:avoid;border-color:#bbb}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .5s"/><text id="rt" x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="var(--head)">0%</text></svg>
+<div><h1>Diário de acompanhamento</h1><p id="sub">Lisdexanfetamina 30 mg</p></div>
+</header>
+<nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="evo">Evolução</button><button data-t="rel">Para a consulta</button></nav>
+<div id="view"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+let store={};try{store=JSON.parse(localStorage.getItem('dlx')||'{}')}catch(e){}
+const iso=d=>d.toLocaleDateString('sv');
+let day=iso(new Date()),tab='hoje';
+const save=()=>{try{localStorage.setItem('dlx',JSON.stringify(store))}catch(e){}};
+const E=()=>store[day]||(store[day]={sc:{}});
+const G=()=>store[day]||{sc:{}};
+const set=(k,v)=>{E()[k]=v;save();ring()};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});
+
+const EXEC=[
+["Atenção sustentada","Fiquei em uma tarefa sem me distrair o tempo todo"],
+["Memória de trabalho","Mantive informações na mente durante as etapas"],
+["Iniciar tarefas","Comecei sem procrastinar demais"],
+["Concluir tarefas","Terminei o que comecei"],
+["Organização e planejamento","Defini prioridades e organizei as etapas"],
+["Controle de impulsos","Pensei antes de agir, falar ou trocar de atividade"],
+["Pensamentos organizados","Ideias sem vários assuntos competindo"],
+["Esforço mental","Precisei de menos esforço que o habitual"],
+["Sobrecarga mental","Lidei com várias demandas sem saturar"]];
+const EMO=[
+["Estabilidade emocional","Mantive o equilíbrio diante de frustrações"],
+["Ansiedade","Mantive a ansiedade sob controle (maior = mais calmo)"],
+["Energia e disposição","Disposição adequada, sem agitação excessiva"],
+["Interação social","Acompanhei conversas e esperei minha vez de falar"]];
+const ALL=[...EXEC,...EMO];
+const LAB=["Muito ruim","Ruim","Regular","Bom","Muito bom"];
+const ADV=["Boca seca","Dor de cabeça","Dificuldade para dormir","Ansiedade ou tensão","Irritabilidade","Agitação excessiva","Coração acelerado","Pressão elevada","Náusea ou desconforto","Tremores","Suor excessivo","Pouco apetite","Cansaço quando passa"];
+
+const ch=(k,opts,multi,bad)=>{const v=G()[k];return `<div class="chips">`+opts.map(o=>{const on=multi?(v||[]).includes(o):v===o;return `<button type="button" class="chip ${bad?'bad':''} ${on?'on':''}" data-k="${k}" data-v="${o}" data-m="${multi?1:0}">${o}</button>`}).join('')+`</div>`};
+const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}" data-i="${k}" value="${(G()[k]??'').toString().replace(/"/g,'&quot;')}" placeholder="${ph}"></label>`;
+const ta=(k,lab)=>`<label class="f">${lab}<textarea data-i="${k}">${G()[k]||''}</textarea></label>`;
+const items=(arr,off)=>arr.map((it,i)=>{const n=i+off,v=G().sc[n];return `<div class="item"><b>${it[0]}</b><small>${it[1]}</small><div class="sc">`+LAB.map((l,s)=>`<button type="button" data-s="${n}" data-v="${s}" class="${v===s?'on':''}" aria-label="${it[0]}: ${l}">${s}<i>${l}</i></button>`).join('')+`</div></div>`}).join('');
+
+function today(){
+const e=G();
+$('#view').innerHTML=`
+<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>
+<section class="c"><h2>Dose do dia</h2><div class="row">${tx('time','Horário da tomada','time')}${tx('n','Dia de tratamento','number')}</div>
+<div class="lab">Dose esquecida ou diferente da prescrita?</div>${ch('miss',['Não','Sim'])}${tx('missnote','Se sim, explique')}</section>
+<section class="c"><h2>Como você dormiu</h2><div class="row3">${tx('sh','Horas','number')}${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}</div>
+<div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}
+<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}</section>
+<section class="c"><h2>Atenção e funções executivas</h2><p style="margin:0;color:var(--mute);font-size:14px">Pense no desempenho real, não só na sensação. 0 é muito ruim, 4 é muito bom.</p>${items(EXEC,1)}</section>
+<section class="c"><h2>Emoção e comportamento</h2>${items(EMO,10)}</section>
+<section class="c"><h2>O efeito</h2>
+<div class="lab">Quando começou a perceber?</div>${ch('on',['Até 30 min','30–60 min','1–2 h','Mais de 2 h','Não percebi'])}
+<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}
+<div class="lab">Período de maior benefício</div>${ch('pk',['Manhã','Início da tarde','Fim da tarde','Não identifiquei'])}
+<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}</section>
+<section class="c"><h2>Apetite e alimentação</h2>
+<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}
+<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}${tx('mn','Observações')}</section>
+<section class="c"><h2>Efeitos adversos</h2>${ch('adv',ADV,true,true)}
+<div class="lab">Mais incômodo</div>${ch('ai',['Leve','Moderada','Intensa'])}${tx('an','Horário e duração')}
+<div class="warn">Dor no peito, falta de ar, desmaio ou palpitações intensas pedem avaliação médica imediata.</div></section>
+<section class="c"><h2>Medidas e contexto</h2><div class="row3">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}${tx('caf','Cafeína')}</div>${tx('ex','Atividade física')}
+<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}</section>
+<section class="c"><h2>Registro livre</h2>${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${ta('f3','Outras observações, humor, acontecimentos')}</section>
+<section class="c"><h2>Fechamento</h2>${tx('sm','Seu dia em uma frase')}
+<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}
+<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}</section>
+<p class="warn">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico: a resposta ao medicamento, sozinha, não confirma nem exclui TDAH.</p>`;
+}
+
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const sc=(e,from,to)=>{const r=[];for(let i=from;i<=to;i++)if(e.sc&&e.sc[i]!=null)r.push(e.sc[i]);return mean(r)};
+const dates=()=>Object.keys(store).filter(d=>store[d]&&Object.keys(store[d]).length>1||Object.keys(store[d]?.sc||{}).length).sort();
+const col=v=>`var(--s${Math.min(4,Math.max(0,Math.round(v)))})`;
+
+function ring(){
+const e=G();let n=Object.keys(e.sc||{}).length,t=13+6;
+['time','sq','ap','ml','im','ctx'].forEach(k=>{if(e[k])n++});
+const p=Math.round(n/t*100);$('#rg').style.strokeDashoffset=163.4*(1-p/100);$('#rt').textContent=p+'%';
+const ds=dates();let st=0,d=new Date();if(!store[iso(d)])d.setDate(d.getDate()-1);
+while(store[iso(d)]&&Object.keys(store[iso(d)].sc||{}).length){st++;d.setDate(d.getDate()-1)}
+$('#sub').textContent=`Lisdexanfetamina 30 mg · ${ds.length} dia${ds.length===1?'':'s'} registrado${ds.length===1?'':'s'}${st>1?' · sequência de '+st:''}`;
+}
+
+function evo(){
+const ds=dates().slice(-30);
+if(ds.length<1){$('#view').innerHTML=`<section class="c"><div class="empty">Preencha o primeiro dia para ver sua evolução aqui.</div></section>`;return}
+const W=640,H=190,P=26,x=i=>ds.length>1?P+i*(W-2*P)/(ds.length-1):W/2,y=v=>H-P-(v/4)*(H-2*P);
+const line=(f,c)=>{const pts=ds.map((d,i)=>[i,f(store[d])]).filter(p=>p[1]!=null);
+return `<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`+pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${c}"/>`).join('')};
+const grid=[0,1,2,3,4].map(v=>`<line x1="${P}" x2="${W-P}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="4" y="${y(v)+4}" font-size="11" fill="var(--mute)">${v}</text>`).join('');
+const avgE=mean(ds.map(d=>sc(store[d],1,9)).filter(v=>v!=null)),avgM=mean(ds.map(d=>sc(store[d],10,13)).filter(v=>v!=null));
+const sl=mean(ds.map(d=>parseFloat(store[d].sh)).filter(v=>!isNaN(v)));
+const rows=ALL.map((it,i)=>{const v=mean(ds.map(d=>store[d].sc?.[i+1]).filter(v=>v!=null));return [it[0],v]}).filter(r=>r[1]!=null);
+const cnt={};ds.forEach(d=>(store[d].adv||[]).forEach(a=>cnt[a]=(cnt[a]||0)+1));
+const advr=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
+$('#view').innerHTML=`
+<section class="c"><h2>Últimos ${ds.length} dias</h2><div class="stat"><div><b>${avgE!=null?avgE.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${avgM!=null?avgM.toFixed(1):'–'}</b><span>Emoção e energia</span></div><div><b>${sl!=null?sl.toFixed(1)+' h':'–'}</b><span>Sono médio</span></div></div></section>
+<section class="c"><h2>Notas médias por dia</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de evolução das notas">${grid}${line(e=>sc(e,1,9),'var(--acc)')}${line(e=>sc(e,10,13),'var(--acc2)')}<text x="${P}" y="${H-6}" font-size="11" fill="var(--mute)">${fmt(ds[0])}</text><text x="${W-P}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${fmt(ds[ds.length-1])}</text></svg>
+<div class="legend"><span><i style="background:var(--acc)"></i>Atenção e execução</span><span><i style="background:var(--acc2)"></i>Emoção e energia</span></div></section>
+<section class="c"><h2>Cada item, em média</h2>${rows.length?rows.map(r=>`<div class="bar"><div>${r[0]}<div class="t"><i style="width:${r[1]/4*100}%;background:${col(r[1])}"></i></div></div><b>${r[1].toFixed(1)}</b></div>`).join(''):'<div class="empty">Sem notas ainda.</div>'}</section>
+<section class="c"><h2>Efeitos adversos mais citados</h2>${advr.length?advr.map(a=>`<div class="bar"><div>${a[0]}<div class="t"><i style="width:${a[1]/ds.length*100}%;background:var(--s1)"></i></div></div><b>${a[1]}/${ds.length}</b></div>`).join(''):'<div class="empty">Nenhum efeito adverso registrado.</div>'}</section>`;
+}
+
+const mode=a=>{const c={};a.filter(Boolean).forEach(v=>c[v]=(c[v]||0)+1);const e=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return e?e[0]:'–'};
+function rel(){
+const ds=dates();
+if(!ds.length){$('#view').innerHTML=`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div></section>`;return}
+const g=k=>ds.map(d=>store[d][k]);
+const iv=mean(ds.map(d=>sc(store[d],1,13)).filter(v=>v!=null));
+const items=ALL.map((it,i)=>[it[0],mean(ds.map(d=>store[d].sc?.[i+1]).filter(v=>v!=null))]).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
+const cnt={};ds.forEach(d=>(store[d].adv||[]).forEach(a=>cnt[a]=(cnt[a]||0)+1));
+const adv=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(a=>`${a[0]} (${a[1]} dia${a[1]>1?'s':''})`).join(', ')||'nenhum';
+const bp=g('pa').filter(Boolean),hr=mean(g('fc').map(parseFloat).filter(v=>!isNaN(v))),sl=mean(g('sh').map(parseFloat).filter(v=>!isNaN(v)));
+const tells=ds.filter(d=>store[d].tell==='Sim').map(d=>`${fmt(d)}: ${store[d].tn||'(sem detalhe)'}`);
+const txt=`RESUMO DO DIÁRIO — Lisdexanfetamina 30 mg
+Período: ${fmt(ds[0])} a ${fmt(ds[ds.length-1])} (${ds.length} dias registrados)
+Nota média geral: ${iv!=null?iv.toFixed(1):'–'} de 4
+Itens com melhores notas: ${items.slice(0,3).map(r=>r[0]+' '+r[1].toFixed(1)).join(', ')||'–'}
+Itens com piores notas: ${items.slice(-3).reverse().map(r=>r[0]+' '+r[1].toFixed(1)).join(', ')||'–'}
+Início do efeito (mais comum): ${mode(g('on'))}
+Duração do benefício (mais comum): ${mode(g('du'))}
+Período de maior benefício: ${mode(g('pk'))}
+Sono médio: ${sl!=null?sl.toFixed(1)+' h':'–'}
+Apetite (mais comum): ${mode(g('ap'))}
+Efeitos adversos: ${adv}
+Pressão registrada: ${bp.length?bp.slice(-5).join(', ')+' (últimos registros)':'sem registros'}${hr!=null?' | Pulso médio: '+Math.round(hr)+' bpm':''}
+Impacto geral (mais comum): ${mode(g('im'))}
+Doses esquecidas ou diferentes: ${ds.filter(d=>store[d].miss==='Sim').length}
+A comunicar à médica:
+${tells.length?tells.join('\n'):'nada marcado'}`;
+$('#view').innerHTML=`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${txt}</textarea><p class="noprint" style="margin:12px 0 0"><button class="btn" id="cp">Copiar resumo</button></p><p class="noprint warn">Para salvar em PDF, use Exportar → PDF no topo desta página.</p></section>
+<section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);return `<tr><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?store[d].sh+' h':'–'}</td><td>${store[d].ap||'–'}</td><td>${store[d].im||'–'}</td></tr>`}).join('')}</table></div></section>
+<section class="c noprint"><h2>Seus dados</h2><p style="margin:0 0 10px;color:var(--mute);font-size:14px">Os registros ficam apenas neste navegador e neste aparelho. Limpar os dados do navegador apaga o diário.</p><button class="btn" id="bk" style="background:var(--s0)">Apagar todos os registros</button></section>`;
+}
+
+function render(){({hoje:today,evo,rel})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;
+if(b.dataset.t){tab=b.dataset.t;render();window.scrollTo(0,0);return}
+if(b.dataset.d){const d=new Date(day+'T12:00');d.setDate(d.getDate()+ +b.dataset.d);if(iso(d)>iso(new Date()))return;day=iso(d);render();return}
+if(b.dataset.s){const n=+b.dataset.s,v=+b.dataset.v,s=E().sc;if(s[n]===v)delete s[n];else s[n]=v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',s[n]===+x.dataset.v));ring();return}
+if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v,en=E();
+if(b.dataset.m==='1'){const a=en[k]||(en[k]=[]);const i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v)}else en[k]=en[k]===v?undefined:v;
+save();b.parentNode.querySelectorAll('.chip').forEach(x=>{const a=en[k];x.classList.toggle('on',Array.isArray(a)?a.includes(x.dataset.v):a===x.dataset.v)});ring();return}
+if(b.id==='cp'){const t=$('#rs');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Resumo copiado'),()=>{document.execCommand('copy');toast('Resumo copiado')})}catch(_){document.execCommand('copy');toast('Resumo copiado')}}
+if(b.id==='bk'){if(b.dataset.ok){store={};save();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os registros'},4000)}}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;render()}return}if(t.dataset.i)set(t.dataset.i,t.value)});
+render();
+</script>
+</body>
+</html>
