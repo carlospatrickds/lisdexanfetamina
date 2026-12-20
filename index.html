@@ -55,7 +55,7 @@ textarea{min-height:72px;resize:vertical}
 .empty{color:var(--mute);text-align:center;padding:24px 8px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s}.toast.on{opacity:1}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
-.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-color:color-mix(in srgb,var(--a) 38%,var(--line))}
+section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-color:color-mix(in srgb,var(--a) 38%,var(--line))}
 .stephd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.stephd h2{margin:0!important}.stephd span{background:var(--a);color:#fff;border-radius:999px;font:700 13px var(--head);padding:4px 11px}
 .step .chip.on{background:color-mix(in srgb,var(--a) 24%,var(--card));border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
 .step .chip.bad.on{background:#f6dcd7;border-color:var(--s0);box-shadow:inset 0 0 0 1px var(--s0);color:#5a1d17}
@@ -84,7 +84,8 @@ let store={};try{store=JSON.parse(localStorage.getItem('dlx')||'{}')}catch(e){}
 const iso=d=>d.toLocaleDateString('sv');
 let day=iso(new Date()),tab='hoje';
 const save=()=>{try{localStorage.setItem('dlx',JSON.stringify(store))}catch(e){}};
-const E=()=>store[day]||(store[day]={sc:{}});
+function autoN(){let b=null;for(const d of Object.keys(store)){if(d<day&&store[d]&&store[d].n!==''&&store[d].n!=null&&!isNaN(+store[d].n)&&(!b||d>b))b=d}if(!b)return '';return +store[b].n+Math.round((new Date(day+'T12:00')-new Date(b+'T12:00'))/864e5)}
+const E=()=>store[day]||(store[day]=(a=>a!==''?{sc:{},n:a}:{sc:{}})(autoN()));
 const G=()=>store[day]||{sc:{}};
 const set=(k,v)=>{E()[k]=v;save();ring()};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
@@ -110,7 +111,7 @@ const LAB=["Muito ruim","Ruim","Regular","Bom","Muito bom"];
 const ADV=["Boca seca","Dor de cabeça","Dificuldade para dormir","Ansiedade ou tensão","Irritabilidade","Agitação excessiva","Coração acelerado","Pressão elevada","Náusea ou desconforto","Tremores","Suor excessivo","Pouco apetite","Cansaço quando passa"];
 
 const ch=(k,opts,multi,bad)=>{const v=G()[k];return `<div class="chips">`+opts.map(o=>{const on=multi?(v||[]).includes(o):v===o;return `<button type="button" class="chip ${bad?'bad':''} ${on?'on':''}" data-k="${k}" data-v="${o}" data-m="${multi?1:0}">${o}</button>`}).join('')+`</div>`};
-const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}" data-i="${k}" value="${(G()[k]??'').toString().replace(/"/g,'&quot;')}" placeholder="${ph}"></label>`;
+const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}"${type==='number'?' step="any"':''} data-i="${k}" value="${(G()[k]??(k==='n'?autoN():'')).toString().replace(/"/g,'&quot;')}" placeholder="${ph}"></label>`;
 const ta=(k,lab)=>`<label class="f">${lab}<textarea data-i="${k}">${G()[k]||''}</textarea></label>`;
 const items=(arr,off)=>arr.map((it,i)=>{const n=i+off,v=G().sc[n];return `<div class="item"><b>${it[0]}</b><small>${it[1]}</small><div class="sc">`+LAB.map((l,s)=>`<button type="button" data-s="${n}" data-v="${s}" class="${v===s?'on':''}" aria-label="${it[0]}: ${l}">${s}<i>${l}</i></button>`).join('')+`</div></div>`}).join('');
 
@@ -118,7 +119,7 @@ let step=0;
 const WARN='<div class="warn">Dor no peito, falta de ar, desmaio ou palpitações intensas pedem avaliação médica imediata.</div>';
 const STEPS=[
 {n:'Dose do dia',a:'#3b6fb6',h:()=>`<div class="row">${tx('time','Horário da tomada','time')}${tx('n','Dia de tratamento','number')}</div><div class="lab">Dose esquecida ou diferente da prescrita?</div>${ch('miss',['Não','Sim'])}${tx('missnote','Se sim, explique')}`},
-{n:'Como você dormiu',a:'#3d8a5a',h:()=>`<div class="row3">${tx('sh','Horas','number')}${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}</div><div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}`},
+{n:'Como você dormiu',a:'#3d8a5a',h:()=>`<div class="row3">${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}${tx('sh','Horas dormidas','number')}</div><p class="hint">As horas são calculadas pelos horários, mas você pode corrigir.</p><div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}`},
 {n:'Foco e tarefas',a:'#b08a12',h:()=>`<p class="hint">Pense no desempenho real, não só na sensação. 0 é muito ruim e 4 é muito bom.</p>${items(EXEC.slice(0,4),1)}`},
 {n:'Organização e mente',a:'#7357b5',h:()=>items(EXEC.slice(4),5)},
 {n:'Emoção e comportamento',a:'#c0693f',h:()=>items(EMO,10)},
@@ -127,6 +128,7 @@ const STEPS=[
 {n:'Medidas e contexto',a:'#6d8a2f',h:()=>`<div class="row3">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}${tx('caf','Cafeína')}</div>${tx('ex','Atividade física')}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}`},
 {n:'Fechamento do dia',a:'#4d56b5',h:()=>`${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${ta('f3','Outras observações, humor, acontecimentos')}${tx('sm','Seu dia em uma frase')}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}<p class="hint">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico.</p>`}
 ];
+function autoSleep(){const e=G();if(e.shm||!e.sb||!e.sw)return;const m=v=>{const[h,n]=v.split(':');return +h*60+ +n};const d=(m(e.sw)-m(e.sb)+1440)%1440;if(!d)return;const h=String(Math.round(d/6)/10);set('sh',h);const f=document.querySelector('[data-i="sh"]');if(f)f.value=h}
 function done(){const e=G(),x=sc(e,1,9),m=sc(e,10,13);
 $('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${bkWarn()}`}
 function today(){
@@ -223,7 +225,7 @@ save();b.parentNode.querySelectorAll('.chip').forEach(x=>{const a=en[k];x.classL
 if(b.id==='cp'){const t=$('#rs');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Resumo copiado'),()=>{document.execCommand('copy');toast('Resumo copiado')})}catch(_){document.execCommand('copy');toast('Resumo copiado')}}
 if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};save();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os registros'},4000)}}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.i)set(t.dataset.i,t.value)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
 render();
 </script>
 </body>
