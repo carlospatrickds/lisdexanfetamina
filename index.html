@@ -55,6 +55,16 @@ textarea{min-height:72px;resize:vertical}
 .empty{color:var(--mute);text-align:center;padding:24px 8px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s}.toast.on{opacity:1}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-color:color-mix(in srgb,var(--a) 38%,var(--line))}
+.stephd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.stephd h2{margin:0!important}.stephd span{background:var(--a);color:#fff;border-radius:999px;font:700 13px var(--head);padding:4px 11px}
+.step .chip.on{background:color-mix(in srgb,var(--a) 24%,var(--card));border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+.step .chip.bad.on{background:#f6dcd7;border-color:var(--s0);box-shadow:inset 0 0 0 1px var(--s0);color:#5a1d17}
+.step input[type=text],.step input[type=number],.step input[type=time],.step textarea{background:color-mix(in srgb,var(--a) 6%,var(--bg))}
+.step .item{border-top-color:color-mix(in srgb,var(--a) 30%,var(--line))}
+.hint{margin:0;color:var(--mute);font-size:14px}
+.dots{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0 12px}.dot{width:11px;height:11px;border-radius:50%;border:0;padding:0;background:color-mix(in srgb,var(--a) 30%,var(--line));cursor:pointer;transition:width .2s}.dot.ok{background:var(--a)}.dot.on{width:30px;border-radius:8px;background:var(--a)}
+.nav2{display:flex;gap:10px;margin-top:14px}.nav2 .btn{flex:1;padding:14px}.nav2 .btn:not(.ghost){background:var(--a,var(--acc))}.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.daylab{text-align:center;color:var(--mute);font-size:14px;margin:0 0 2px}.done{text-align:center}.done .stat{text-align:left}
 @media print{nav,.toast,header .ring,.noprint{display:none!important}body{background:#fff;color:#000}section.c{break-inside:avoid;border-color:#bbb}}
 </style>
 </head>
@@ -104,35 +114,28 @@ const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}
 const ta=(k,lab)=>`<label class="f">${lab}<textarea data-i="${k}">${G()[k]||''}</textarea></label>`;
 const items=(arr,off)=>arr.map((it,i)=>{const n=i+off,v=G().sc[n];return `<div class="item"><b>${it[0]}</b><small>${it[1]}</small><div class="sc">`+LAB.map((l,s)=>`<button type="button" data-s="${n}" data-v="${s}" class="${v===s?'on':''}" aria-label="${it[0]}: ${l}">${s}<i>${l}</i></button>`).join('')+`</div></div>`}).join('');
 
+let step=0;
+const WARN='<div class="warn">Dor no peito, falta de ar, desmaio ou palpitações intensas pedem avaliação médica imediata.</div>';
+const STEPS=[
+{n:'Dose do dia',a:'#3b6fb6',h:()=>`<div class="row">${tx('time','Horário da tomada','time')}${tx('n','Dia de tratamento','number')}</div><div class="lab">Dose esquecida ou diferente da prescrita?</div>${ch('miss',['Não','Sim'])}${tx('missnote','Se sim, explique')}`},
+{n:'Como você dormiu',a:'#3d8a5a',h:()=>`<div class="row3">${tx('sh','Horas','number')}${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}</div><div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}`},
+{n:'Foco e tarefas',a:'#b08a12',h:()=>`<p class="hint">Pense no desempenho real, não só na sensação. 0 é muito ruim e 4 é muito bom.</p>${items(EXEC.slice(0,4),1)}`},
+{n:'Organização e mente',a:'#7357b5',h:()=>items(EXEC.slice(4),5)},
+{n:'Emoção e comportamento',a:'#c0693f',h:()=>items(EMO,10)},
+{n:'O efeito do remédio',a:'#2f8a94',h:()=>`<div class="lab">Quando começou a perceber?</div>${ch('on',['Até 30 min','30–60 min','1–2 h','Mais de 2 h','Não percebi'])}<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}<div class="lab">Período de maior benefício</div>${ch('pk',['Manhã','Início da tarde','Fim da tarde','Não identifiquei'])}<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}`},
+{n:'Apetite e efeitos adversos',a:'#b5497a',h:()=>`<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}${tx('mn','Observações sobre alimentação')}<div class="lab" style="margin-top:20px">Efeitos adversos de hoje</div>${ch('adv',ADV,true,true)}<div class="lab">Mais incômodo</div>${ch('ai',['Leve','Moderada','Intensa'])}${tx('an','Horário e duração')}${WARN}`},
+{n:'Medidas e contexto',a:'#6d8a2f',h:()=>`<div class="row3">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}${tx('caf','Cafeína')}</div>${tx('ex','Atividade física')}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}`},
+{n:'Fechamento do dia',a:'#4d56b5',h:()=>`${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${ta('f3','Outras observações, humor, acontecimentos')}${tx('sm','Seu dia em uma frase')}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}<p class="hint">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico.</p>`}
+];
+function done(){const e=G(),x=sc(e,1,9),m=sc(e,10,13);
+$('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${bkWarn()}`}
 function today(){
-const e=G();
-$('#view').innerHTML=`
-${bkWarn()}<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>
-<section class="c"><h2>Dose do dia</h2><div class="row">${tx('time','Horário da tomada','time')}${tx('n','Dia de tratamento','number')}</div>
-<div class="lab">Dose esquecida ou diferente da prescrita?</div>${ch('miss',['Não','Sim'])}${tx('missnote','Se sim, explique')}</section>
-<section class="c"><h2>Como você dormiu</h2><div class="row3">${tx('sh','Horas','number')}${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}</div>
-<div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}
-<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}</section>
-<section class="c"><h2>Atenção e funções executivas</h2><p style="margin:0;color:var(--mute);font-size:14px">Pense no desempenho real, não só na sensação. 0 é muito ruim, 4 é muito bom.</p>${items(EXEC,1)}</section>
-<section class="c"><h2>Emoção e comportamento</h2>${items(EMO,10)}</section>
-<section class="c"><h2>O efeito</h2>
-<div class="lab">Quando começou a perceber?</div>${ch('on',['Até 30 min','30–60 min','1–2 h','Mais de 2 h','Não percebi'])}
-<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}
-<div class="lab">Período de maior benefício</div>${ch('pk',['Manhã','Início da tarde','Fim da tarde','Não identifiquei'])}
-<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}</section>
-<section class="c"><h2>Apetite e alimentação</h2>
-<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}
-<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}${tx('mn','Observações')}</section>
-<section class="c"><h2>Efeitos adversos</h2>${ch('adv',ADV,true,true)}
-<div class="lab">Mais incômodo</div>${ch('ai',['Leve','Moderada','Intensa'])}${tx('an','Horário e duração')}
-<div class="warn">Dor no peito, falta de ar, desmaio ou palpitações intensas pedem avaliação médica imediata.</div></section>
-<section class="c"><h2>Medidas e contexto</h2><div class="row3">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}${tx('caf','Cafeína')}</div>${tx('ex','Atividade física')}
-<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}</section>
-<section class="c"><h2>Registro livre</h2>${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${ta('f3','Outras observações, humor, acontecimentos')}</section>
-<section class="c"><h2>Fechamento</h2>${tx('sm','Seu dia em uma frase')}
-<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}
-<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}</section>
-<p class="warn">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico: a resposta ao medicamento, sozinha, não confirma nem exclui TDAH.</p>`;
+if(step>=STEPS.length)return done();
+const s=STEPS[step];
+const dots=STEPS.map((x,i)=>`<button type="button" class="dot ${i===step?'on':''} ${i<step?'ok':''}" data-go="${i}" style="--a:${x.a}" aria-label="${x.n}"></button>`).join('');
+const head=step===0?`${bkWarn()}<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>`:`<p class="daylab">${fmt(day)}</p>`;
+const last=step===STEPS.length-1;
+$('#view').innerHTML=`${head}<div class="dots noprint">${dots}</div><section class="c step" style="--a:${s.a}"><div class="stephd"><span>${step+1}/${STEPS.length}</span><h2>${s.n}</h2></div>${s.h()}</section><div class="nav2 noprint" style="--a:${s.a}">${step>0?'<button type="button" class="btn ghost" data-go="p">Voltar</button>':''}${last?'<button type="button" class="btn" id="fin">Finalizar e salvar</button>':'<button type="button" class="btn" data-go="n">Continuar</button>'}</div>`;
 }
 
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -203,14 +206,16 @@ $('#view').innerHTML=`<section class="c"><h2>Resumo para levar à consulta</h2><
 
 const lastBk=()=>{try{return localStorage.getItem('dlx_bk')}catch(e){return null}};
 function bkWarn(){const ds=dates();if(!ds.length)return '';const l=lastBk();const age=l?(Date.now()-new Date(l))/864e5:99;return age>7?`<p class="warn noprint">${l?'Seu último backup foi há '+Math.floor(age)+' dias.':'Você ainda não fez backup.'} Na aba “Para a consulta” está o botão para salvar o arquivo .json.</p>`:''}
-function exportBk(){const data={app:'diario-lisdexanfetamina',versao:1,exportado:new Date().toISOString(),dias:store};const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='diario-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}
+async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:1,exportado:new Date().toISOString(),dias:store};const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const fn='diario-backup-'+iso(new Date())+'.json';let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}if(dl){try{await dl.save({filename:fn,data:blob});try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar')}return}const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='diario-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}
 function importBk(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='diario-lisdexanfetamina'||!d.dias)throw 0;let n=0;for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=Object.assign({sc:{}},d.dias[k]);n++}save();render();toast(n+' dias restaurados')}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
 document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0]){importBk(e.target.files[0]);e.target.value=''}});
 function render(){({hoje:today,evo,rel})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
+if(b.dataset.go!=null){const g=b.dataset.go;step=g==='n'?step+1:g==='p'?step-1:+g;render();window.scrollTo(0,0);return}
+if(b.id==='fin'){if(!E().fin)E().fin=new Date().toISOString();save();step=STEPS.length;render();window.scrollTo(0,0);toast('Dia salvo');return}
 if(b.dataset.t){tab=b.dataset.t;render();window.scrollTo(0,0);return}
-if(b.dataset.d){const d=new Date(day+'T12:00');d.setDate(d.getDate()+ +b.dataset.d);if(iso(d)>iso(new Date()))return;day=iso(d);render();return}
+if(b.dataset.d){const d=new Date(day+'T12:00');d.setDate(d.getDate()+ +b.dataset.d);if(iso(d)>iso(new Date()))return;day=iso(d);step=0;render();return}
 if(b.dataset.s){const n=+b.dataset.s,v=+b.dataset.v,s=E().sc;if(s[n]===v)delete s[n];else s[n]=v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',s[n]===+x.dataset.v));ring();return}
 if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v,en=E();
 if(b.dataset.m==='1'){const a=en[k]||(en[k]=[]);const i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v)}else en[k]=en[k]===v?undefined:v;
@@ -218,7 +223,7 @@ save();b.parentNode.querySelectorAll('.chip').forEach(x=>{const a=en[k];x.classL
 if(b.id==='cp'){const t=$('#rs');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Resumo copiado'),()=>{document.execCommand('copy');toast('Resumo copiado')})}catch(_){document.execCommand('copy');toast('Resumo copiado')}}
 if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};save();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os registros'},4000)}}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;render()}return}if(t.dataset.i)set(t.dataset.i,t.value)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.i)set(t.dataset.i,t.value)});
 render();
 </script>
 </body>
