@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Diário de acompanhamento</title>
-<meta name="claude:search" content="Diário diário interativo para acompanhar o efeito de um medicamento: sono, atenção, emoções, apetite, efeitos adversos e pressão. Mostra gráficos de evolução e gera um resumo para levar à consulta médica. Parecido com um app de habit tracker ou diário de sintomas.">
+<title>Diário do TDAH</title>
+<meta name="claude:search" content="Diário diário interativo para acompanhar o tratamento do TDAH com um ou mais medicamentos: sono, atenção, emoções, apetite, efeitos adversos e pressão. Mostra gráficos de evolução e gera um resumo para levar à consulta médica. Parecido com um app de habit tracker ou diário de sintomas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef3f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1a21" media="(prefers-color-scheme: dark)">
@@ -35,7 +35,7 @@ section.c h2{font-size:19px;margin-bottom:12px}
 label.f,.lab{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;font:16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 textarea{min-height:72px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
 .chip.on{background:var(--soft);border-color:var(--acc);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
@@ -71,32 +71,69 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 .dots{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0 12px}.dot{width:11px;height:11px;border-radius:50%;border:0;padding:0;background:color-mix(in srgb,var(--a) 30%,var(--line));cursor:pointer;transition:width .2s}.dot.ok{background:var(--a)}.dot.on{width:30px;border-radius:8px;background:var(--a)}
 .nav2{display:flex;gap:10px;margin-top:14px}.nav2 .btn{flex:1;padding:14px}.nav2 .btn:not(.ghost){background:var(--a,var(--acc))}.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .daylab{text-align:center;color:var(--mute);font-size:14px;margin:0 0 2px}.done{text-align:center}.done .stat{text-align:left}
-@media print{nav,.toast,header .ring,.noprint{display:none!important}body{background:#fff;color:#000}section.c{break-inside:avoid;border-color:#bbb}}
+.med{padding:14px 0;border-top:1px solid var(--line)}.med:first-of-type{border-top:0;padding-top:0}.med b{font-weight:600}.med ul,.ev{margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
+.ev{margin-top:10px}.ev li{display:flex;gap:8px;margin:6px 0}.ev i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/20px var(--body);text-align:center}
+.err{color:var(--s0);font-size:14px;margin:12px 0 0}
+@media(max-width:380px){nav{gap:4px}nav button{font-size:13px;padding:9px 2px}}
+#pr{display:none}
+@media print{main,.toast{display:none!important}body{background:#fff!important}
+#pr{display:block;--ink:#111;--card:#fff;--bg:#fff;--mute:#444;--line:#ccc;--acc:#0f766e;--acc2:#c98a00;color:#111;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#pr h1{font-size:22px}#pr h2{font-size:16px;margin:16px 0 6px;break-after:avoid}#pr h3{font-size:13px}#pr p{margin:4px 0}#pr .ps{white-space:pre-wrap}#pr .pc{break-inside:avoid}#pr section.c{padding:10px;margin:10px 0;break-inside:avoid}#pr .pd{border-top:1px solid var(--line);padding:8px 0;break-inside:avoid;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
 <main>
 <header>
 <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .5s"/><text id="rt" x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="var(--head)">0%</text></svg>
-<div><h1>Diário de acompanhamento</h1><p id="sub">Lisdexanfetamina 30 mg</p></div>
+<div><h1>Diário do TDAH</h1><p id="sub"></p></div>
 </header>
-<nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="evo">Evolução</button><button data-t="rel">Para a consulta</button></nav>
+<nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="med">Remédios</button><button data-t="evo">Evolução</button><button data-t="rel">Consulta</button></nav>
 <div id="view"></div>
 <section class="c noprint" id="inst" hidden><h2>Instalar no celular</h2><p class="hint" id="instTxt">Abra o diário por um ícone na tela inicial, em tela cheia e mesmo sem internet.</p><p style="margin:12px 0 0" id="instP"><button type="button" class="btn" id="instBtn">Instalar app</button></p></section>
 </main>
+<div id="pr"></div>
 <div class="toast" id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
 let store={};try{store=JSON.parse(localStorage.getItem('dlx')||'{}')}catch(e){}
 const iso=d=>d.toLocaleDateString('sv');
-let day=iso(new Date()),tab='hoje';
+let day=iso(new Date()),tab='hoje',seen=day;
 const save=()=>{try{localStorage.setItem('dlx',JSON.stringify(store))}catch(e){}};
-function autoN(){let b=null;for(const d of Object.keys(store)){if(d<day&&store[d]&&store[d].n!==''&&store[d].n!=null&&!isNaN(+store[d].n)&&(!b||d>b))b=d}if(!b)return '';return +store[b].n+Math.round((new Date(day+'T12:00')-new Date(b+'T12:00'))/864e5)}
-const E=()=>store[day]||(store[day]=(a=>a!==''?{sc:{},n:a}:{sc:{}})(autoN()));
+const E=()=>store[day]||(store[day]={sc:{}});
 const G=()=>store[day]||{sc:{}};
 const set=(k,v)=>{E()[k]=v;save();ring()};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
 const fmt=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const dmy=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR');
+
+// Medicamentos: {id, nome, doses:[{de:'AAAA-MM-DD', dose}], fim}. A primeira dose marca o início; "fim" é o último dia de uso.
+const isDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(new Date(d+'T12:00'));
+const cleanMeds=a=>(Array.isArray(a)?a:[]).filter(m=>m&&/^[\w-]+$/.test(m.id)&&m.nome&&Array.isArray(m.doses)).map(m=>({id:m.id,nome:String(m.nome),doses:m.doses.filter(x=>x&&isDate(x.de)).map(x=>({de:x.de,dose:String(x.dose||'')})).sort((x,y)=>x.de<y.de?-1:1),fim:isDate(m.fim)?m.fim:''})).filter(m=>m.doses.length);
+let meds=null;try{const m=localStorage.getItem('dlx_meds');if(m)meds=cleanMeds(JSON.parse(m))}catch(e){}
+const saveMeds=()=>{try{localStorage.setItem('dlx_meds',JSON.stringify(meds))}catch(e){}};
+const started=m=>m.doses[0].de;
+const doseOn=(m,d)=>m.doses.filter(x=>x.de<=d).pop()?.dose||'';
+const label=(m,d)=>(m.nome+' '+doseOn(m,d)).trim();
+const activeOn=d=>meds.filter(m=>started(m)<=d&&(!m.fim||d<=m.fim));
+const comboOn=d=>activeOn(d).map(m=>label(m,d)).join(' + ');
+function medEvents(){const ev=[];for(const m of meds){m.doses.forEach((x,i)=>ev.push({d:x.de,t:i?`${m.nome}: dose de ${m.doses[i-1].dose||'(não informada)'} para ${x.dose||'(não informada)'}`:`Entrou ${(m.nome+' '+x.dose).trim()}`}));if(m.fim)ev.push({d:m.fim,t:`Último dia de ${m.nome}`})}return ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
+
+// O diário antigo só tinha lisdexanfetamina 30 mg, com "time" e "miss" soltos no dia. Passa esses registros para a lista.
+const OLD_ST='Esquecida ou diferente';
+function fromOldDiary(dias){
+const ds=Object.keys(dias).filter(d=>isDate(d)&&dias[d]).sort();if(!ds.length)return;
+let m=meds.find(x=>x.id==='lisdex')||meds.find(x=>/^lisdex/i.test(x.nome));
+if(!m){let de=ds[0];const c=ds.filter(d=>{const n=+dias[d].n;return Number.isInteger(n)&&n>=1&&n<=3650}).pop();
+if(c){const byN=addDays(c,1-dias[c].n),used=ds.find(d=>dias[d].time||dias[d].miss);de=used&&used<byN?used:byN}
+m={id:'lisdex',nome:'Lisdexanfetamina',doses:[{de,dose:'30 mg'}],fim:''};meds.push(m)}
+for(const d of ds){const e=dias[d];if(e.med||!(e.time||e.miss))continue;e.med={[m.id]:{t:e.time||'',st:e.miss==='Não'?'Conforme prescrito':e.miss==='Sim'?OLD_ST:undefined}}}
+}
+if(!meds){meds=[];fromOldDiary(store);save();saveMeds()}
 
 const EXEC=[
 ["Atenção sustentada","Fiquei em uma tarefa sem me distrair o tempo todo"],
@@ -118,31 +155,91 @@ const LAB=["Muito ruim","Ruim","Regular","Bom","Muito bom"];
 const ADV=["Boca seca","Dor de cabeça","Dificuldade para dormir","Ansiedade ou tensão","Irritabilidade","Agitação excessiva","Coração acelerado","Pressão elevada","Náusea ou desconforto","Tremores","Suor excessivo","Pouco apetite","Cansaço quando passa"];
 
 const ch=(k,opts,multi,bad)=>{const v=G()[k];return `<div class="chips">`+opts.map(o=>{const on=multi?(v||[]).includes(o):v===o;return `<button type="button" class="chip ${bad?'bad':''} ${on?'on':''}" data-k="${k}" data-v="${o}" data-m="${multi?1:0}">${o}</button>`}).join('')+`</div>`};
-const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}"${type==='number'?' step="any"':''} data-i="${k}" value="${(G()[k]??(k==='n'?autoN():'')).toString().replace(/"/g,'&quot;')}" placeholder="${ph}"></label>`;
+const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}"${type==='number'?' step="any"':''} data-i="${k}" value="${(G()[k]??'').toString().replace(/"/g,'&quot;')}" placeholder="${ph}"></label>`;
 const ta=(k,lab)=>`<label class="f">${lab}<textarea data-i="${k}">${G()[k]||''}</textarea></label>`;
 const items=(arr,off)=>arr.map((it,i)=>{const n=i+off,v=G().sc[n];return `<div class="item"><b>${it[0]}</b><small>${it[1]}</small><div class="sc">`+LAB.map((l,s)=>`<button type="button" data-s="${n}" data-v="${s}" class="${v===s?'on':''}" aria-label="${it[0]}: ${l}">${s}<i>${l}</i></button>`).join('')+`</div></div>`}).join('');
 
 let step=0;
+const ST=['Conforme prescrito','Esqueci','Diferente do prescrito'];
+function doses(){const a=activeOn(day);
+if(!a.length)return `<p class="hint">Nenhum medicamento em uso nesta data. Cadastre os que você toma, com a data em que começou.</p><p style="margin:12px 0 0"><button type="button" class="btn" data-t="med">Cadastrar medicamento</button></p>`;
+return a.map(m=>{const v=G().med?.[m.id]||{},op=v.st&&!ST.includes(v.st)?[...ST,v.st]:ST;
+return `<div class="item"><b>${esc(label(m,day))}</b><small>Dia ${daysBetween(started(m),day)+1} de uso</small><label class="f">Horário da tomada<input type="time" data-mt="${m.id}" value="${esc(v.t)}"></label><div class="lab">Como foi a dose?</div><div class="chips">${op.map(o=>`<button type="button" class="chip ${v.st===o?'on':''}" data-ms="${m.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`}).join('')+tx('missnote','Observações sobre as doses')}
+const setDose=(id,k,v)=>{const e=E();const o=e.med||(e.med={});(o[id]||(o[id]={}))[k]=v;save();ring()};
+
+// Aba Remédios
+const SUG=['Lisdexanfetamina','Metilfenidato','Atomoxetina','Bupropiona','Clonidina'];
+let draft=null;
+function med(){
+const t=iso(new Date());
+if(draft){const f=draft;
+$('#view').innerHTML=`<section class="c"><h2>${f.id?'Editar medicamento':'Novo medicamento'}</h2><label class="f">Nome<input type="text" data-f="nome" list="sug" value="${esc(f.nome)}" autocomplete="off"></label><datalist id="sug">${SUG.map(x=>`<option value="${x}">`).join('')}</datalist>
+${f.doses.map((x,i)=>`<div class="row"><label class="f">${i?'Mudou a dose em':'Começou em'}<input type="date" data-f="de" data-n="${i}" value="${esc(x.de)}"></label><label class="f">${i?'Nova dose':'Dose'}<input type="text" data-f="dose" data-n="${i}" value="${esc(x.dose)}" placeholder="ex.: 30 mg"></label></div>${i?`<button type="button" class="mini" data-ma="rm" data-n="${i}" style="margin-top:8px">Remover esta mudança</button>`:''}`).join('')}
+<p style="margin:12px 0 0"><button type="button" class="mini" data-ma="dose+">+ Mudança de dose</button></p>
+<label class="f">Último dia de uso (deixe vazio se ainda toma)<input type="date" data-f="fim" value="${esc(f.fim)}"></label>
+<p class="err" id="mErr" role="alert" hidden></p>
+<div class="nav2"><button type="button" class="btn ghost" data-ma="cancel">Cancelar</button><button type="button" class="btn" data-ma="save">Salvar</button></div>
+${f.id?`<p style="margin:16px 0 0;text-align:center"><button type="button" class="mini" data-ma="del">Excluir cadastro</button></p>`:''}</section>`;return}
+const card=m=>{const on=!m.fim||m.fim>=t,n=daysBetween(started(m),t)+1;
+return `<div class="med"><b>${esc((m.nome+' '+(doseOn(m,t)||m.doses[0].dose)).trim())}</b><ul><li>${n>0?'Começou':'Começa'} em ${dmy(started(m))}${on&&n>0?` · dia ${n}`:''}</li>${m.doses.slice(1).map((x,i)=>`<li>${dmy(x.de)}: de ${esc(m.doses[i].dose||'(não informada)')} para ${esc(x.dose||'(não informada)')}</li>`).join('')}${m.fim?`<li>Último dia: ${dmy(m.fim)}</li>`:''}</ul><div class="chips" style="margin-top:10px">${on?`<button type="button" class="mini" data-ma="dose" data-id="${m.id}">Mudou a dose</button>${m.fim?'':`<button type="button" class="mini" data-ma="stop" data-id="${m.id}">Parei de usar</button>`}`:''}<button type="button" class="mini" data-ma="edit" data-id="${m.id}">Editar</button></div></div>`};
+const cur=meds.filter(m=>!m.fim||m.fim>=t),old=meds.filter(m=>m.fim&&m.fim<t);
+$('#view').innerHTML=`<section class="c"><h2>Em uso</h2>${cur.length?cur.map(card).join(''):'<div class="empty">Nenhum medicamento em uso.</div>'}<p style="margin:14px 0 0"><button type="button" class="btn" data-ma="new">Adicionar medicamento</button></p></section>${old.length?`<section class="c"><h2>Usados antes</h2>${old.map(card).join('')}</section>`:''}<p class="warn">Registre aqui só o que foi prescrito. O app não verifica interações entre medicamentos.</p>`}
+function saveDraft(){const f=draft,bad=m=>{const e=$('#mErr');e.textContent=m;e.hidden=false};
+const nome=f.nome.trim(),ds=f.doses.map(x=>({de:x.de,dose:x.dose.trim()}));
+if(!nome)return bad('Escreva o nome do medicamento.');
+if(ds.some(x=>!isDate(x.de)))return bad('Preencha a data de início e a de cada mudança de dose.');
+if(ds.slice(1).some(x=>!x.dose))return bad('Escreva a nova dose.');
+if(ds.slice(1).some(x=>x.de<=ds[0].de))return bad('A mudança de dose precisa ser depois da data de início.');
+if(new Set(ds.map(x=>x.de)).size<ds.length)return bad('Há duas mudanças de dose na mesma data.');
+ds.sort((x,y)=>x.de<y.de?-1:1);
+if(f.fim&&f.fim<ds[ds.length-1].de)return bad('O último dia de uso não pode ser antes do início ou da última mudança de dose.');
+const m={id:f.id||'m'+Date.now().toString(36),nome,doses:ds,fim:f.fim};
+const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m);saveMeds();draft=null;render();window.scrollTo(0,0);toast('Medicamento salvo')}
+function medAct(b){const a=b.dataset.ma,t=iso(new Date());
+if(a==='save')return saveDraft();
+if(a==='del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para excluir';return}meds=meds.filter(m=>m.id!==draft.id);saveMeds();draft=null;toast('Medicamento excluído')}
+else if(a==='cancel')draft=null;
+else if(a==='new')draft={nome:'',doses:[{de:t,dose:''}],fim:''};
+else if(a==='rm')draft.doses.splice(+b.dataset.n,1);
+else if(a==='dose+')draft.doses.push({de:t,dose:''});
+else{draft=JSON.parse(JSON.stringify(meds.find(m=>m.id===b.dataset.id)));if(a==='dose')draft.doses.push({de:t,dose:''});if(a==='stop')draft.fim=t}
+render();if(a!=='rm'&&a!=='dose+')window.scrollTo(0,0)}
 const WARN='<div class="warn">Dor no peito, falta de ar, desmaio ou palpitações intensas pedem avaliação médica imediata.</div>';
 const STEPS=[
-{n:'Dose do dia',a:'#3b6fb6',h:()=>`<div class="row">${tx('time','Horário da tomada','time')}${tx('n','Dia de tratamento','number')}</div><div class="lab">Dose esquecida ou diferente da prescrita?</div>${ch('miss',['Não','Sim'])}${tx('missnote','Se sim, explique')}`},
-{n:'Como você dormiu',a:'#3d8a5a',h:()=>`<div class="row3">${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}${tx('sh','Horas dormidas','number')}</div><p class="hint">As horas são calculadas pelos horários, mas você pode corrigir.</p><div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}`},
+{n:'Dose do dia',a:'#3b6fb6',h:doses},
+{n:'Como você dormiu',a:'#3d8a5a',h:()=>`<div class="row">${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}</div>${tx('sh','Horas dormidas','number')}<p class="hint">As horas são calculadas pelos horários, mas você pode corrigir.</p><div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}<div class="lab">Acordou descansado?</div>${ch('rest',['Não','Em parte','Sim'])}<div class="lab">Despertares na noite?</div>${ch('wake',['Não','Sim'])}`},
 {n:'Foco e tarefas',a:'#b08a12',h:()=>`<p class="hint">Pense no desempenho real, não só na sensação. 0 é muito ruim e 4 é muito bom.</p>${items(EXEC.slice(0,4),1)}`},
 {n:'Organização e mente',a:'#7357b5',h:()=>items(EXEC.slice(4),5)},
 {n:'Emoção e comportamento',a:'#c0693f',h:()=>items(EMO,10)},
-{n:'O efeito do remédio',a:'#2f8a94',h:()=>`<div class="lab">Quando começou a perceber?</div>${ch('on',['Até 30 min','30–60 min','1–2 h','Mais de 2 h','Não percebi'])}<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}<div class="lab">Período de maior benefício</div>${ch('pk',['Manhã','Início da tarde','Fim da tarde','Não identifiquei'])}<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}`},
+{n:'O efeito da medicação',a:'#2f8a94',h:()=>`<div class="lab">Quando começou a perceber?</div>${ch('on',['Até 30 min','30–60 min','1–2 h','Mais de 2 h','Não percebi'])}<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}<div class="lab">Período de maior benefício</div>${ch('pk',['Manhã','Início da tarde','Fim da tarde','Não identifiquei'])}<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}`},
 {n:'Apetite e efeitos adversos',a:'#b5497a',h:()=>`<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}${tx('mn','Observações sobre alimentação')}<div class="lab" style="margin-top:20px">Efeitos adversos de hoje</div>${ch('adv',ADV,true,true)}<div class="lab">Mais incômodo</div>${ch('ai',['Leve','Moderada','Intensa'])}${tx('an','Horário e duração')}${WARN}`},
 {n:'Medidas e contexto',a:'#6d8a2f',h:()=>`<div class="row3">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}${tx('caf','Cafeína')}</div>${tx('ex','Atividade física')}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}`},
 {n:'Fechamento do dia',a:'#4d56b5',h:()=>`${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${ta('f3','Outras observações, humor, acontecimentos')}${tx('sm','Seu dia em uma frase')}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}<p class="hint">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico.</p>`}
 ];
+// Modo rápido: uma tela só. Mantém as 13 notas para as médias continuarem comparáveis entre os dois modos.
+const BP=()=>`<div class="row">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}</div>`;
+const QUICK=[
+{n:'Dose do dia',a:'#3b6fb6',h:doses},
+{n:'Sono',a:'#3d8a5a',h:()=>`<div class="row">${tx('sb','Dormiu às','time')}${tx('sw','Acordou às','time')}</div>${tx('sh','Horas dormidas','number')}<div class="lab">Qualidade</div>${ch('sq',['Muito ruim','Ruim','Regular','Boa','Muito boa'])}`},
+{n:'Foco e organização',a:'#7357b5',h:()=>items(EXEC,1)},
+{n:'Emoção e comportamento',a:'#c0693f',h:()=>items(EMO,10)},
+{n:'Efeito da medicação',a:'#2f8a94',h:()=>`<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}`},
+{n:'Apetite e efeitos adversos',a:'#b5497a',h:()=>`<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}<div class="lab">Efeitos adversos de hoje</div>${ch('adv',ADV,true,true)}${WARN}`},
+{n:'Medidas e fechamento',a:'#4d56b5',h:()=>`${BP()}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}${ta('f3','Outras observações, humor, acontecimentos')}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}`}
+];
+let quick=false;try{quick=localStorage.getItem('dlx_modo')==='rapido'}catch(e){}
+const modePick=()=>`<div class="chips noprint" style="justify-content:center;margin:10px 0">${[[1,'Rápido, em uma tela'],[0,'Completo']].map(o=>`<button type="button" class="chip ${quick===!!o[0]?'on':''}" data-q="${o[0]}" aria-pressed="${quick===!!o[0]}">${o[1]}</button>`).join('')}</div>`;
+
 function autoSleep(){const e=G();if(e.shm||!e.sb||!e.sw)return;const m=v=>{const[h,n]=v.split(':');return +h*60+ +n};const d=(m(e.sw)-m(e.sb)+1440)%1440;if(!d)return;const h=String(Math.round(d/6)/10);set('sh',h);const f=document.querySelector('[data-i="sh"]');if(f)f.value=h}
 function done(){const e=G(),x=sc(e,1,9),m=sc(e,10,13);
 $('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${bkWarn()}`}
 function today(){
 if(step>=STEPS.length)return done();
+const top=`${bkWarn()}<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>${modePick()}`;
+if(quick){$('#view').innerHTML=top+QUICK.map(q=>`<section class="c step" style="--a:${q.a}"><div class="stephd"><h2>${q.n}</h2></div>${q.h()}</section>`).join('')+`<p class="hint">As outras perguntas ficam no modo completo. O que você já respondeu vale nos dois.</p><div class="nav2 noprint"><button type="button" class="btn" id="fin">Finalizar e salvar</button></div>`;return}
 const s=STEPS[step];
 const dots=STEPS.map((x,i)=>`<button type="button" class="dot ${i===step?'on':''} ${i<step?'ok':''}" data-go="${i}" style="--a:${x.a}" aria-label="${x.n}"></button>`).join('');
-const head=step===0?`${bkWarn()}<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>`:`<p class="daylab">${fmt(day)}</p>`;
+const head=step===0?top:`<p class="daylab">${fmt(day)}</p>`;
 const last=step===STEPS.length-1;
 $('#view').innerHTML=`${head}<div class="dots noprint">${dots}</div><section class="c step" style="--a:${s.a}"><div class="stephd"><span>${step+1}/${STEPS.length}</span><h2>${s.n}</h2></div>${s.h()}</section><div class="nav2 noprint" style="--a:${s.a}">${step>0?'<button type="button" class="btn ghost" data-go="p">Voltar</button>':''}${last?'<button type="button" class="btn" id="fin">Finalizar e salvar</button>':'<button type="button" class="btn" data-go="n">Continuar</button>'}</div>`;
 }
@@ -153,38 +250,56 @@ const dates=()=>Object.keys(store).filter(d=>store[d]&&Object.keys(store[d]).len
 const col=v=>`var(--s${Math.min(4,Math.max(0,Math.round(v)))})`;
 
 function ring(){
-const e=G();let n=Object.keys(e.sc||{}).length,t=13+6;
-['time','sq','ap','ml','im','ctx'].forEach(k=>{if(e[k])n++});
+const e=G();const ac=activeOn(day);let n=Object.keys(e.sc||{}).length,t=13+5+ac.length;
+ac.forEach(m=>{const v=e.med?.[m.id];if(v&&(v.t||v.st))n++});
+['sq','ap','ml','im','ctx'].forEach(k=>{if(e[k])n++});
 const p=Math.round(n/t*100);$('#rg').style.strokeDashoffset=163.4*(1-p/100);$('#rt').textContent=p+'%';
 const ds=dates();let st=0,d=new Date();if(!store[iso(d)])d.setDate(d.getDate()-1);
 while(store[iso(d)]&&Object.keys(store[iso(d)].sc||{}).length){st++;d.setDate(d.getDate()-1)}
-$('#sub').textContent=`Lisdexanfetamina 30 mg · ${ds.length} dia${ds.length===1?'':'s'} registrado${ds.length===1?'':'s'}${st>1?' · sequência de '+st:''}`;
+$('#sub').textContent=`${comboOn(iso(new Date()))||'Nenhum medicamento em uso'} · ${ds.length} dia${ds.length===1?'':'s'} registrado${ds.length===1?'':'s'}${st>1?' · sequência de '+st:''}`;
 }
 
+// Fases: dias seguidos com a mesma combinação de medicamentos e doses.
+function phases(ds){const out=[];for(const d of ds){const c=comboOn(d)||'Sem medicamento';let f=out[out.length-1];if(!f||f.c!==c)out.push(f={c,ds:[]});f.ds.push(d)}
+return out.map(f=>({c:f.c,ds:f.ds,x:mean(f.ds.map(d=>sc(store[d],1,9)).filter(v=>v!=null)),m:mean(f.ds.map(d=>sc(store[d],10,13)).filter(v=>v!=null))}))}
+function chart(ds,W){
+const today=iso(new Date());
+const inWin=medEvents().filter(e=>e.d>=ds[0]&&e.d<=today);
+const d0=ds[0],d1=[ds[ds.length-1],...inWin.map(e=>e.d)].sort().pop(),span=daysBetween(d0,d1);
+const H=210,P=20,T=48,B=26,x=d=>span?P+daysBetween(d0,d)*(W-2*P)/span:W/2,y=v=>H-B-(v/4)*(H-B-T);
+const line=(f,c)=>{const pts=ds.map(d=>[x(d),f(store[d])]).filter(p=>p[1]!=null);
+return `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p[0]+','+y(p[1])).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${y(p[1])}" r="${ds.length>45?2:3.5}" fill="${c}"/>`).join('')};
+const marks=[];for(const e of inWin){const l=marks[marks.length-1];if(l&&l.d===e.d)l.t.push(e.t);else marks.push({d:e.d,t:[e.t]})}
+const rowEnd=[-99,-99];
+const evs=marks.map((m,i)=>{const X=x(m.d),r=X-rowEnd[0]>=20||rowEnd[0]<=rowEnd[1]?0:1;rowEnd[r]=X;const Y=10+r*20;
+return `<line x1="${X}" x2="${X}" y1="${Y}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".55"/><circle cx="${X}" cy="${Y}" r="9" fill="var(--ink)"/><text x="${X}" y="${Y+4}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--card)">${i+1}</text>`}).join('');
+const evList=marks.length?`<ul class="ev">${marks.map((m,i)=>`<li><i>${i+1}</i><span>${dmy(m.d)}: ${esc(m.t.join('; '))}</span></li>`).join('')}</ul>`:'';
+const grid=[0,1,2,3,4].map(v=>`<line x1="${P}" x2="${W-P}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)+4}" font-size="11" fill="var(--mute)">${v}</text>`).join('');
+return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de evolução das notas">${grid}${evs}${line(e=>sc(e,1,9),'var(--acc)')}${line(e=>sc(e,10,13),'var(--acc2)')}<text x="${P}" y="${H-6}" font-size="11" fill="var(--mute)">${dmy(d0)}</text><text x="${W-P}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${span?dmy(d1):''}</text></svg>
+<div class="legend"><span><i style="background:var(--acc)"></i>Atenção e execução</span><span><i style="background:var(--acc2)"></i>Emoção e energia</span></div>${evList}`}
+function phCard(ds){const ph=phases(ds),nf=v=>v!=null?v.toFixed(1):'–';
+return ph.length>1?`<section class="c"><h2>Antes e depois das mudanças</h2>${ph.map(f=>`<div class="med"><b>${esc(f.c)}</b><ul><li>${dmy(f.ds[0])} a ${dmy(f.ds[f.ds.length-1])} · ${f.ds.length} dia${f.ds.length>1?'s':''} registrado${f.ds.length>1?'s':''}</li><li>Atenção e execução: ${nf(f.x)} · Emoção e energia: ${nf(f.m)}</li></ul></div>`).join('')}<p class="hint">Sono, rotina e estresse também influenciam as notas. Converse com a médica antes de tirar conclusões.</p></section>`:'';}
+let range=90;
 function evo(){
-const ds=dates().slice(-30);
+const all=dates(),today=iso(new Date()),ds=range?all.filter(d=>d>addDays(today,-range)):all;
+const pick=`<div class="chips" style="margin:14px 0">${[[30,'30 dias'],[90,'90 dias'],[0,'Tudo']].map(o=>`<button type="button" class="chip ${range===o[0]?'on':''}" data-r="${o[0]}">${o[1]}</button>`).join('')}</div>`;
+if(all.length&&!ds.length){$('#view').innerHTML=pick+`<section class="c"><div class="empty">Nenhum registro neste período.</div></section>`;return}
 if(ds.length<1){$('#view').innerHTML=`<section class="c"><div class="empty">Preencha o primeiro dia para ver sua evolução aqui.</div></section>`;return}
-const W=640,H=190,P=26,x=i=>ds.length>1?P+i*(W-2*P)/(ds.length-1):W/2,y=v=>H-P-(v/4)*(H-2*P);
-const line=(f,c)=>{const pts=ds.map((d,i)=>[i,f(store[d])]).filter(p=>p[1]!=null);
-return `<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`+pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${c}"/>`).join('')};
-const grid=[0,1,2,3,4].map(v=>`<line x1="${P}" x2="${W-P}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="4" y="${y(v)+4}" font-size="11" fill="var(--mute)">${v}</text>`).join('');
 const avgE=mean(ds.map(d=>sc(store[d],1,9)).filter(v=>v!=null)),avgM=mean(ds.map(d=>sc(store[d],10,13)).filter(v=>v!=null));
 const sl=mean(ds.map(d=>parseFloat(store[d].sh)).filter(v=>!isNaN(v)));
 const rows=ALL.map((it,i)=>{const v=mean(ds.map(d=>store[d].sc?.[i+1]).filter(v=>v!=null));return [it[0],v]}).filter(r=>r[1]!=null);
 const cnt={};ds.forEach(d=>(store[d].adv||[]).forEach(a=>cnt[a]=(cnt[a]||0)+1));
 const advr=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
-$('#view').innerHTML=`
-<section class="c"><h2>Últimos ${ds.length} dias</h2><div class="stat"><div><b>${avgE!=null?avgE.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${avgM!=null?avgM.toFixed(1):'–'}</b><span>Emoção e energia</span></div><div><b>${sl!=null?sl.toFixed(1)+' h':'–'}</b><span>Sono médio</span></div></div></section>
-<section class="c"><h2>Notas médias por dia</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de evolução das notas">${grid}${line(e=>sc(e,1,9),'var(--acc)')}${line(e=>sc(e,10,13),'var(--acc2)')}<text x="${P}" y="${H-6}" font-size="11" fill="var(--mute)">${fmt(ds[0])}</text><text x="${W-P}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${fmt(ds[ds.length-1])}</text></svg>
-<div class="legend"><span><i style="background:var(--acc)"></i>Atenção e execução</span><span><i style="background:var(--acc2)"></i>Emoção e energia</span></div></section>
+$('#view').innerHTML=pick+`
+<section class="c"><h2>${ds.length} dia${ds.length===1?'':'s'} registrado${ds.length===1?'':'s'}</h2><div class="stat"><div><b>${avgE!=null?avgE.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${avgM!=null?avgM.toFixed(1):'–'}</b><span>Emoção e energia</span></div><div><b>${sl!=null?sl.toFixed(1)+' h':'–'}</b><span>Sono médio</span></div></div></section>
+<section class="c"><h2>Notas médias por dia</h2>${chart(ds,Math.max(280,Math.min(640,$('#view').clientWidth-38)))}</section>
+${phCard(ds)}
 <section class="c"><h2>Cada item, em média</h2>${rows.length?rows.map(r=>`<div class="bar"><div>${r[0]}<div class="t"><i style="width:${r[1]/4*100}%;background:${col(r[1])}"></i></div></div><b>${r[1].toFixed(1)}</b></div>`).join(''):'<div class="empty">Sem notas ainda.</div>'}</section>
 <section class="c"><h2>Efeitos adversos mais citados</h2>${advr.length?advr.map(a=>`<div class="bar"><div>${a[0]}<div class="t"><i style="width:${a[1]/ds.length*100}%;background:var(--s1)"></i></div></div><b>${a[1]}/${ds.length}</b></div>`).join(''):'<div class="empty">Nenhum efeito adverso registrado.</div>'}</section>`;
 }
 
 const mode=a=>{const c={};a.filter(Boolean).forEach(v=>c[v]=(c[v]||0)+1);const e=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return e?e[0]:'–'};
-function rel(){
-const ds=dates();
-if(!ds.length){$('#view').innerHTML=`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div></section>`;return}
+function summary(ds){
 const g=k=>ds.map(d=>store[d][k]);
 const iv=mean(ds.map(d=>sc(store[d],1,13)).filter(v=>v!=null));
 const items=ALL.map((it,i)=>[it[0],mean(ds.map(d=>store[d].sc?.[i+1]).filter(v=>v!=null))]).filter(r=>r[1]!=null).sort((a,b)=>b[1]-a[1]);
@@ -192,8 +307,15 @@ const cnt={};ds.forEach(d=>(store[d].adv||[]).forEach(a=>cnt[a]=(cnt[a]||0)+1));
 const adv=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(a=>`${a[0]} (${a[1]} dia${a[1]>1?'s':''})`).join(', ')||'nenhum';
 const bp=g('pa').filter(Boolean),hr=mean(g('fc').map(parseFloat).filter(v=>!isNaN(v))),sl=mean(g('sh').map(parseFloat).filter(v=>!isNaN(v)));
 const tells=ds.filter(d=>store[d].tell==='Sim').map(d=>`${fmt(d)}: ${store[d].tn||'(sem detalhe)'}`);
-const txt=`RESUMO DO DIÁRIO — Lisdexanfetamina 30 mg
-Período: ${fmt(ds[0])} a ${fmt(ds[ds.length-1])} (${ds.length} dias registrados)
+const now=iso(new Date()),chg=medEvents(),ph=phases(ds);
+const missed=meds.map(m=>{const c=st=>ds.filter(d=>store[d].med?.[m.id]?.st===st).length,p=[[c('Esqueci'),'esquecida(s)'],[c(ST[2]),'diferente(s) do prescrito'],[c(OLD_ST),'esquecida(s) ou diferente(s)']].filter(q=>q[0]);return p.length?`${m.nome}: ${p.map(q=>q.join(' ')).join(', ')}`:''}).filter(Boolean).join('; ')||'nenhuma';
+const txt=`RESUMO DO DIÁRIO DO TDAH
+Medicamentos em uso: ${activeOn(now).map(m=>`${label(m,now)} (desde ${dmy(started(m))})`).join(', ')||'nenhum cadastrado'}
+Mudanças na medicação:
+${chg.length?chg.map(e=>`${dmy(e.d)}: ${e.t}`).join('\n'):'nenhuma registrada'}${ph.length>1?`
+Médias por fase (0 a 4):
+${ph.map(f=>`${f.c}, ${f.ds.length} dia(s): atenção ${f.x!=null?f.x.toFixed(1):'–'}, emoção ${f.m!=null?f.m.toFixed(1):'–'}`).join('\n')}`:''}
+Período: ${dmy(ds[0])} a ${dmy(ds[ds.length-1])} (${ds.length} dias registrados)
 Nota média geral: ${iv!=null?iv.toFixed(1):'–'} de 4
 Itens com melhores notas: ${items.slice(0,3).map(r=>r[0]+' '+r[1].toFixed(1)).join(', ')||'–'}
 Itens com piores notas: ${items.slice(-3).reverse().map(r=>r[0]+' '+r[1].toFixed(1)).join(', ')||'–'}
@@ -205,34 +327,60 @@ Apetite (mais comum): ${mode(g('ap'))}
 Efeitos adversos: ${adv}
 Pressão registrada: ${bp.length?bp.slice(-5).join(', ')+' (últimos registros)':'sem registros'}${hr!=null?' | Pulso médio: '+Math.round(hr)+' bpm':''}
 Impacto geral (mais comum): ${mode(g('im'))}
-Doses esquecidas ou diferentes: ${ds.filter(d=>store[d].miss==='Sim').length}
+Doses esquecidas ou diferentes: ${missed}
 A comunicar à médica:
 ${tells.length?tells.join('\n'):'nada marcado'}`;
-$('#view').innerHTML=`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${txt}</textarea><p class="noprint" style="margin:12px 0 0"><button class="btn" id="cp">Copiar resumo</button></p><p class="noprint warn">Para salvar em PDF, use Exportar → PDF no topo desta página.</p></section>
+return txt}
+
+// Relatório completo para imprimir ou salvar em PDF: resumo, gráfico e todas as respostas de cada dia.
+const FIELDS=[['missnote','Observações sobre as doses'],['sb','Dormiu às'],['sw','Acordou às'],['sh','Horas dormidas'],['sq','Qualidade do sono'],['rest','Acordou descansado'],['wake','Despertares na noite'],['on','Início do efeito'],['du','Duração do benefício'],['pk','Maior benefício'],['dc','Quando o efeito diminuiu'],['ap','Apetite'],['ml','Refeições e água'],['mn','Alimentação'],['adv','Efeitos adversos'],['ai','Mais incômodo'],['an','Horário e duração dos efeitos'],['pa','Pressão'],['fc','Pulso (bpm)'],['caf','Cafeína'],['ex','Atividade física'],['ctx','Como foi o dia'],['f1','Consegui fazer'],['f2','Continuou difícil'],['f3','Outras observações'],['sm','O dia em uma frase'],['im','Impacto geral'],['tell','Contar à médica'],['tn','O que contar']];
+function dayReport(d){const e=store[d],v=x=>Array.isArray(x)?x.join(', '):x;
+const md=Object.entries(e.med||{}).filter(([,o])=>o.t||o.st).map(([id,o])=>{const m=meds.find(x=>x.id===id);return `${m?label(m,d):'Medicamento excluído'}: ${[o.t,o.st].filter(Boolean).join(', ')}`});
+const nt=ALL.map((it,i)=>e.sc?.[i+1]!=null?`${it[0]}: ${e.sc[i+1]}`:'').filter(Boolean);
+const an=FIELDS.map(([k,l])=>{const x=v(e[k]);return x?`<b>${l}:</b> ${esc(x)}`:''}).filter(Boolean);
+return `<div class="pd"><h3>${fmt(d)} (${dmy(d)})</h3>${md.length?`<p><b>Doses:</b> ${esc(md.join('; '))}</p>`:''}${nt.length?`<p><b>Notas (0 a 4):</b> ${nt.join(' · ')}</p>`:''}${an.length?`<p>${an.join(' · ')}</p>`:''}</div>`}
+function buildPdf(){const ds=dates();
+$('#pr').innerHTML=ds.length?`<h1>Diário do TDAH</h1><p class="ps">${esc(summary(ds))}</p><h2>Notas médias por dia</h2><div class="pc">${chart(ds,640)}</div>${phCard(ds)}<h2>Médias por item (0 a 4)</h2><p>${ALL.map((it,i)=>{const m=mean(ds.map(d=>store[d].sc?.[i+1]).filter(v=>v!=null));return m!=null?`${it[0]}: ${m.toFixed(1)}`:''}).filter(Boolean).join(' · ')||'Sem notas.'}</p><h2>Registros de cada dia</h2>${ds.map(dayReport).join('')}`:'<p>Nenhum registro no diário.</p>'}
+window.addEventListener('beforeprint',buildPdf);
+function rel(){
+const ds=dates();
+if(!ds.length){$('#view').innerHTML=`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div></section>`;return}
+const txt=summary(ds);
+$('#view').innerHTML=`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${esc(txt)}</textarea><p class="noprint" style="margin:12px 0 0"><button class="btn" id="pdf">Salvar em PDF</button> <button class="btn ghost" id="cp">Copiar resumo</button></p><p class="noprint warn">O PDF leva este resumo, o gráfico e todas as respostas de cada dia. Na tela que abrir, escolha “Salvar como PDF”.</p></section>
 <section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);return `<tr><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?store[d].sh+' h':'–'}</td><td>${store[d].ap||'–'}</td><td>${store[d].im||'–'}</td></tr>`}).join('')}</table></div></section>
-<section class="c noprint"><h2>Backup dos seus dados</h2><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Os registros ficam neste navegador. O arquivo .json é uma cópia completa que você guarda onde quiser (celular, e-mail, nuvem) e restaura quando precisar.</p><p style="margin:0 0 12px;font-size:14px"><b>${lastBk()?'Último backup: '+new Date(lastBk()).toLocaleString('pt-BR'):'Nenhum backup feito ainda.'}</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ex">Salvar backup (.json)</button><button class="btn" id="im" style="background:var(--acc2);color:#2b2200">Restaurar backup</button></div><input type="file" id="fi" accept=".json,application/json" hidden><p style="margin:12px 0 0;color:var(--mute);font-size:13px">Ao restaurar, os dias do arquivo substituem os dias iguais daqui; os demais dias são mantidos.</p><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn" id="bk" style="background:var(--s0)">Apagar todos os registros</button></section>`;
+<section class="c noprint"><h2>Backup dos seus dados</h2><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Os registros ficam neste navegador. O arquivo .json é uma cópia completa que você guarda onde quiser (celular, e-mail, nuvem) e restaura quando precisar.</p><p style="margin:0 0 12px;font-size:14px"><b>${lastBk()?'Último backup: '+new Date(lastBk()).toLocaleString('pt-BR'):'Nenhum backup feito ainda.'}</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ex">Salvar backup (.json)</button><button class="btn" id="im" style="background:var(--acc2);color:#2b2200">Restaurar backup</button></div><input type="file" id="fi" accept=".json,application/json" hidden><p style="margin:12px 0 0;color:var(--mute);font-size:13px">Ao restaurar, os dias e medicamentos do arquivo substituem os iguais daqui; os demais são mantidos.</p><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn" id="bk" style="background:var(--s0)">Apagar registros e medicamentos</button></section>`;
 }
 
 const lastBk=()=>{try{return localStorage.getItem('dlx_bk')}catch(e){return null}};
-function bkWarn(){const ds=dates();if(!ds.length)return '';const l=lastBk();const age=l?(Date.now()-new Date(l))/864e5:99;return age>7?`<p class="warn noprint">${l?'Seu último backup foi há '+Math.floor(age)+' dias.':'Você ainda não fez backup.'} Na aba “Para a consulta” está o botão para salvar o arquivo .json.</p>`:''}
-async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:1,exportado:new Date().toISOString(),dias:store};const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const fn='diario-backup-'+iso(new Date())+'.json';let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}if(dl){try{await dl.save({filename:fn,data:blob});try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar')}return}const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='diario-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}
-function importBk(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='diario-lisdexanfetamina'||!d.dias)throw 0;let n=0;for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=Object.assign({sc:{}},d.dias[k]);n++}save();render();toast(n+' dias restaurados')}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
+function bkWarn(){const ds=dates();if(!ds.length)return '';const l=lastBk();const age=l?(Date.now()-new Date(l))/864e5:99;return age>7?`<p class="warn noprint">${l?'Seu último backup foi há '+Math.floor(age)+' dias.':'Você ainda não fez backup.'} Na aba “Consulta” está o botão para salvar o arquivo .json.</p>`:''}
+async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:2,exportado:new Date().toISOString(),medicamentos:meds,itens:Object.fromEntries(ALL.map((it,i)=>[i+1,it[0]])),dias:store};const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const fn='diario-backup-'+iso(new Date())+'.json';let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}if(dl){try{await dl.save({filename:fn,data:blob});try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar')}return}const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='diario-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}
+function importBk(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='diario-lisdexanfetamina'||!d.dias)throw 0;let n=0;const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=Object.assign({sc:{}},d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast(n+' dias restaurados')}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
+// App aberto de um dia para o outro: ao voltar, passa para hoje. Até as 4h, deixa terminar um dia já começado.
+function rollDay(){if(document.hidden)return;const t=iso(new Date());if(t===seen)return;
+const e=store[seen];if(day===seen&&new Date().getHours()<4&&addDays(seen,1)===t&&e&&dates().includes(seen)&&!e.fin)return;
+const was=seen;seen=t;if(day===was){day=t;step=0;render();toast('Novo dia: '+fmt(t))}else render()}
+document.addEventListener('visibilitychange',rollDay);window.addEventListener('focus',rollDay);window.addEventListener('pageshow',rollDay);
 document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0]){importBk(e.target.files[0]);e.target.value=''}});
-function render(){({hoje:today,evo,rel})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
+function render(){({hoje:today,med,evo,rel})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
 if(b.dataset.go!=null){const g=b.dataset.go;step=g==='n'?step+1:g==='p'?step-1:+g;render();window.scrollTo(0,0);return}
 if(b.id==='fin'){if(!E().fin)E().fin=new Date().toISOString();save();step=STEPS.length;render();window.scrollTo(0,0);toast('Dia salvo');return}
-if(b.dataset.t){tab=b.dataset.t;render();window.scrollTo(0,0);return}
+if(b.dataset.q!=null){quick=b.dataset.q==='1';step=0;try{localStorage.setItem('dlx_modo',quick?'rapido':'completo')}catch(e){}render();return}
+if(b.id==='pdf'){buildPdf();window.print();return}
+if(b.dataset.ma)return medAct(b);
+if(b.dataset.r!=null){range=+b.dataset.r;render();return}
+if(b.dataset.ms){const id=b.dataset.ms,v=b.dataset.v,nv=G().med?.[id]?.st===v?undefined:v;setDose(id,'st',nv);b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.v===nv));return}
+if(b.dataset.t){draft=null;tab=b.dataset.t;render();window.scrollTo(0,0);return}
 if(b.dataset.d){const d=new Date(day+'T12:00');d.setDate(d.getDate()+ +b.dataset.d);if(iso(d)>iso(new Date()))return;day=iso(d);step=0;render();return}
 if(b.dataset.s){const n=+b.dataset.s,v=+b.dataset.v,s=E().sc;if(s[n]===v)delete s[n];else s[n]=v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',s[n]===+x.dataset.v));ring();return}
 if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v,en=E();
 if(b.dataset.m==='1'){const a=en[k]||(en[k]=[]);const i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v)}else en[k]=en[k]===v?undefined:v;
 save();b.parentNode.querySelectorAll('.chip').forEach(x=>{const a=en[k];x.classList.toggle('on',Array.isArray(a)?a.includes(x.dataset.v):a===x.dataset.v)});ring();return}
 if(b.id==='cp'){const t=$('#rs');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Resumo copiado'),()=>{document.execCommand('copy');toast('Resumo copiado')})}catch(_){document.execCommand('copy');toast('Resumo copiado')}}
-if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};save();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os registros'},4000)}}
+if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};meds=[];save();saveMeds();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar registros e medicamentos'},4000)}}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.mt){setDose(t.dataset.mt,'t',t.value);return}if(t.dataset.f){const f=t.dataset.f;if(t.dataset.n!=null)draft.doses[t.dataset.n][f]=t.value;else draft[f]=t.value;return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
 render();
 
 // Instalação no celular
@@ -243,7 +391,7 @@ window.addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true;t
 $('#instBtn').addEventListener('click',async()=>{if(!instEv)return;const ev=instEv;instEv=null;$('#inst').hidden=true;await ev.prompt()});
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
-$('#instTxt').innerHTML='No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. No iPhone, o app instalado começa vazio: se você já tem registros aqui, salve o backup na aba “Para a consulta” e restaure-o dentro do app.';
+$('#instTxt').innerHTML='No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. No iPhone, o app instalado começa vazio: se você já tem registros aqui, salve o backup na aba “Consulta” e restaure-o dentro do app.';
 $('#instP').hidden=true;$('#inst').hidden=false}
 </script>
 </body>
