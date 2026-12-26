@@ -74,7 +74,7 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 .med{padding:14px 0;border-top:1px solid var(--line)}.med:first-of-type{border-top:0;padding-top:0}.med b{font-weight:600}.med ul,.ev{margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
 .mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
 .ev{margin-top:10px}.ev li{display:flex;gap:8px;margin:6px 0}.ev i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/20px var(--body);text-align:center}
-section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
+section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr.ok{flex-wrap:wrap;justify-content:flex-start}.nr.ok>div{flex:1 1 100%}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
 .upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:10px 14px;font-size:14px}.upd[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.rec{background:var(--s0)}.live{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:21px}
@@ -127,7 +127,7 @@ let meds=null;try{const m=localStorage.getItem('dlx_meds');if(m)meds=cleanMeds(J
 function cleanDay(e){const o={sc:{}},str=v=>typeof v==='string'||typeof v==='number';
 for(const [k,v] of Object.entries(e||{})){
 if(k==='sc'){for(let i=1;i<=ALL.length;i++){const n=v?.[i];if(Number.isInteger(n)&&n>=0&&n<=4)o.sc[i]=n}}
-else if(k==='med'){o.med={};for(const [id,x] of Object.entries(v||{}))if(/^[\w-]+$/.test(id)&&x){o.med[id]={};for(const f of ['t','st'])if(str(x[f]))o.med[id][f]=String(x[f])}}
+else if(k==='med'){o.med={};for(const [id,x] of Object.entries(v||{}))if(/^[\w-]+$/.test(id)&&x){o.med[id]={};for(const f of ['t','st'])if(str(x[f]))o.med[id][f]=String(x[f]);if(Array.isArray(x.mais)&&x.mais.length)o.med[id].mais=x.mais.filter(str).map(String)}}
 else if(Array.isArray(v))o[k]=v.filter(str).map(String);
 else if(str(v))o[k]=v}
 return o}
@@ -180,16 +180,20 @@ const ST=['Conforme prescrito','Esqueci','Diferente do prescrito'];
 function doses(){const a=activeOn(day);
 if(!a.length)return `<p class="hint">Nenhum medicamento em uso nesta data. Cadastre os que você toma, com a data em que começou.</p><p style="margin:12px 0 0"><button type="button" class="btn" data-t="med">Cadastrar medicamento</button></p>`;
 return a.map(m=>{const v=G().med?.[m.id]||{},op=v.st&&!ST.includes(v.st)?[...ST,v.st]:ST;
-return `<div class="item"><b>${esc(label(m,day))}</b><small>Dia ${daysBetween(started(m),day)+1} de uso</small><label class="f">Horário da tomada<input type="time" data-mt="${m.id}" value="${esc(v.t)}"></label><div class="lab">Como foi a dose?</div><div class="chips">${op.map(o=>`<button type="button" class="chip ${v.st===o?'on':''}" data-ms="${m.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`}).join('')+tx('missnote','Observações sobre as doses')}
+return `<div class="item"><b>${esc(label(m,day))}</b><small>Dia ${daysBetween(started(m),day)+1} de uso</small><label class="f">Horário da tomada<input type="time" data-mt="${m.id}" value="${esc(v.t)}"></label>${v.mais?.length?`<div class="lab">Também tomado às</div><div class="chips">${v.mais.map((x,i)=>`<button type="button" class="chip" data-rmt="${m.id}" data-n="${i}" aria-label="Remover ${esc(x)}">${esc(x)} ✕</button>`).join('')}</div>`:''}<div class="lab">Como foi a dose?</div><div class="chips">${op.map(o=>`<button type="button" class="chip ${v.st===o?'on':''}" data-ms="${m.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`}).join('')+tx('missnote','Observações sobre as doses')}
 // Registrar agora: um toque grava a hora da tomada em hoje.
 const undo={};
+const times=v=>[v?.t,...(v?.mais||[])].filter(Boolean).join(' e ');
 const hm=()=>new Date().toTimeString().slice(0,5);
 function takeNow(ids){const t=iso(new Date());if(day!==t){day=seen=t;step=0}
-for(const id of ids){const v={...(E().med?.[id]||{})};undo[t+id]=v;setDose(id,'t',hm());
+for(const id of ids){const v={...(E().med?.[id]||{})},now=hm();
+// Já tem registro hoje: guarda mais um horário em "mais", sem apagar o primeiro.
+if(v.t){if([v.t,...(v.mais||[])].includes(now)){toast('Já registrado às '+now);return}undo[t+id]=v;setDose(id,'mais',[...(v.mais||[]),now]);continue}
+undo[t+id]=v;setDose(id,'t',now);
 if(!v.st)setDose(id,'st',ST[0]);else if(v.st===ST[1])setDose(id,'st',undefined)}
 render();toast('Registrado às '+hm())}
 function nowCard(){const a=activeOn(day);if(day!==iso(new Date())||!a.length)return '';const wait=a.filter(m=>!G().med?.[m.id]?.t);
-return `<section class="c now noprint"><h2>Registrar agora</h2>${a.map(m=>{const t=G().med?.[m.id]?.t;return `<div class="nr"><div><b>${esc(label(m,day))}</b>${t?`<small>Tomado às ${esc(t)}</small>`:''}</div>${t?(undo[day+m.id]?`<button type="button" class="mini" data-un="${m.id}">Desfazer</button>`:''):`<button type="button" class="btn" data-now="${m.id}" aria-label="Tomei ${esc(m.nome)} agora">Tomei agora</button>`}</div>`}).join('')}${wait.length>1?`<p style="margin:4px 0 0"><button type="button" class="btn ghost" data-now="*" style="width:100%">Tomei todos agora</button></p>`:''}</section>`}
+return `<section class="c now noprint"><h2>Registrar agora</h2>${a.map(m=>{const v=G().med?.[m.id],t=v?.t;return `<div class="nr ${t?'ok':''}"><div><b>${esc(label(m,day))}</b>${t?`<small>Tomado às ${esc(times(v))}</small>`:''}</div><button type="button" class="btn ${t?'ghost':''}" data-now="${m.id}" aria-label="${t?'Registrar novamente':'Tomei agora'}: ${esc(m.nome)}">${t?'Registrar novamente':'Tomei agora'}</button>${undo[day+m.id]?`<button type="button" class="mini" data-un="${m.id}">Desfazer</button>`:''}</div>`}).join('')}${wait.length>1?`<p style="margin:4px 0 0"><button type="button" class="btn ghost" data-now="*" style="width:100%">Tomei todos agora</button></p>`:''}</section>`}
 
 // Observação por voz: o navegador transcreve e o texto entra em "f3". O áudio não é guardado.
 // No iPhone o reconhecimento não funciona em apps da tela inicial e falha sem avisar no iOS 27 (WebKit 225298 e 321436): lá usamos o ditado do teclado.
@@ -444,7 +448,7 @@ const consPdf=(L=consSorted())=>L.length?`<h2>Observações referentes a consult
 // Relatório completo para imprimir ou salvar em PDF: resumo, gráfico e todas as respostas de cada dia.
 const FIELDS=[['missnote','Observações sobre as doses'],['sb','Dormiu às'],['sw','Acordou às'],['sh','Horas dormidas'],['sq','Qualidade do sono'],['rest','Acordou descansado'],['wake','Despertares na noite'],['on','Início do efeito'],['du','Duração do benefício'],['pk','Maior benefício'],['dc','Quando o efeito diminuiu'],['ap','Apetite'],['ml','Refeições e água'],['mn','Alimentação'],['adv','Efeitos adversos'],['ai','Mais incômodo'],['an','Horário e duração dos efeitos'],['pa','Pressão'],['fc','Pulso (bpm)'],['caf','Cafeína'],['ex','Atividade física'],['ctx','Como foi o dia'],['f1','Consegui fazer'],['f2','Continuou difícil'],['f3','Observações do dia'],['sm','O dia em uma frase'],['im','Impacto geral'],['tell','Contar à médica'],['tn','O que contar']];
 function dayReport(d){const e=store[d],v=x=>Array.isArray(x)?x.join(', '):x;
-const md=Object.entries(e.med||{}).filter(([,o])=>o.t||o.st).map(([id,o])=>{const m=meds.find(x=>x.id===id);return `${m?label(m,d):'Medicamento excluído'}: ${[o.t,o.st].filter(Boolean).join(', ')}`});
+const md=Object.entries(e.med||{}).filter(([,o])=>times(o)||o.st).map(([id,o])=>{const m=meds.find(x=>x.id===id);return `${m?label(m,d):'Medicamento excluído'}: ${[times(o),o.st].filter(Boolean).join(', ')}`});
 const nt=ALL.map((it,i)=>e.sc?.[i+1]!=null?`${it[0]}: ${e.sc[i+1]}`:'').filter(Boolean);
 const an=FIELDS.map(([k,l])=>{const x=v(e[k]);return x?`<b>${l}:</b> ${esc(x)}`:''}).filter(Boolean);
 return `<div class="pd"><h3>${fmt(d)} (${dmy(d)})</h3>${md.length?`<p><b>Doses:</b> ${esc(md.join('; '))}</p>`:''}${nt.length?`<p><b>Notas (0 a 4):</b> ${nt.join(' · ')}</p>`:''}${an.length?`<p>${an.join(' · ')}</p>`:''}</div>`}
@@ -496,7 +500,8 @@ const b=e.target.closest('button');if(!b)return;
 if(b.id==='stamp'){const f=document.querySelector('[data-i="f3"]'),o=f.value.replace(/\s+$/,'');f.value=(o?o+'\n':'')+hm()+' ';set('f3',f.value);f.focus();f.setSelectionRange(f.value.length,f.value.length);return}
 if(b.dataset.mic!=null)return rec?micStop():micStart();
 if(b.dataset.now)return takeNow(b.dataset.now==='*'?activeOn(iso(new Date())).filter(m=>!store[iso(new Date())]?.med?.[m.id]?.t).map(m=>m.id):[b.dataset.now]);
-if(b.dataset.un){const id=b.dataset.un,v=undo[day+id];delete undo[day+id];setDose(id,'t',v.t||'');setDose(id,'st',v.st);render();toast('Registro desfeito');return}
+if(b.dataset.un){const id=b.dataset.un;E().med[id]=undo[day+id];delete undo[day+id];save();render();toast('Registro desfeito');return}
+if(b.dataset.rmt){const v=E().med[b.dataset.rmt];v.mais.splice(+b.dataset.n,1);delete undo[day+b.dataset.rmt];save();render();return}
 if(b.dataset.go!=null||b.dataset.t||b.dataset.d||b.dataset.q!=null||b.id==='fin')micStop();
 if(b.dataset.go!=null){const g=b.dataset.go;step=g==='n'?step+1:g==='p'?step-1:+g;render();window.scrollTo(0,0);return}
 if(b.id==='fin'){if(!E().fin)E().fin=new Date().toISOString();save();step=STEPS.length;render();window.scrollTo(0,0);toast('Dia salvo');return}
