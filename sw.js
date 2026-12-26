@@ -20,7 +20,8 @@ self.addEventListener('activate', e => {
 async function networkFirst(req, key) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(req);
+    // Sem isto, o cache do navegador (10 min no GitHub Pages) pode devolver a versão anterior.
+    const res = await fetch(req, { cache: 'no-cache' });
     if (res.ok) await cache.put(key, res.clone());
     return res;
   } catch (err) {
