@@ -33,7 +33,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 section.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
 section.c h2{font-size:19px;margin-bottom:12px}
 label.f,.lab{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
-input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;font:16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],textarea{width:100%;font:16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 textarea{min-height:72px;resize:vertical}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
@@ -75,10 +75,11 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 .mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
 .ev{margin-top:10px}.ev li{display:flex;gap:8px;margin:6px 0}.ev i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/20px var(--body);text-align:center}
 section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
 .btn.rec{background:var(--s0)}.live{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:21px}
 .err{color:var(--s0);font-size:14px;margin:12px 0 0}
-@media(max-width:480px){nav{gap:4px}nav button{flex:1 1 auto;font-size:clamp(11px,3.35vw,14px);padding:10px 3px}}
-#cons{scroll-margin-top:calc(64px + env(safe-area-inset-top,0px))}.obsbox textarea{min-height:240px}.otxt{margin:0 0 8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}td.otd{white-space:normal;padding-top:0}.otd .otxt{position:sticky;left:8px;max-width:min(600px,calc(100vw - 90px))}tr.has td{border-bottom:0}
+@media(max-width:480px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{padding:8px 3px;font-size:clamp(12px,3.8vw,14px)}}
+#cons{scroll-margin-top:calc(104px + env(safe-area-inset-top,0px))}.obsbox textarea{min-height:240px}.otxt{margin:0 0 8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}td.otd{white-space:normal;padding-top:0}.otd .otxt{position:sticky;left:8px;max-width:min(600px,calc(100vw - 90px))}tr.has td{border-bottom:0}
 #pr{display:none}
 @media print{main,.toast{display:none!important}body{background:#fff!important}
 #pr{display:block;--ink:#111;--card:#fff;--bg:#fff;--mute:#444;--line:#ccc;--acc:#0f766e;--acc2:#c98a00;color:#111;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -91,7 +92,7 @@ section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-it
 <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .5s"/><text id="rt" x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="var(--head)">0%</text></svg>
 <div><h1>Diário do TDAH</h1><p id="sub"></p></div>
 </header>
-<nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="obs">Observações</button><button data-t="med">Remédios</button><button data-t="evo">Evolução</button><button data-t="rel">Consulta</button></nav>
+<nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="obs">Observações</button><button data-t="med">Remédios</button><button data-t="evo">Evolução</button><button data-t="rel">Consulta</button><button data-t="hist">Histórico</button></nav>
 <div id="view"></div>
 <section class="c noprint" id="inst" hidden><h2>Instalar no celular</h2><p class="hint" id="instTxt">Abra o diário por um ícone na tela inicial, em tela cheia e mesmo sem internet.</p><p style="margin:12px 0 0" id="instP"><button type="button" class="btn" id="instBtn">Instalar app</button></p></section>
 </main>
@@ -393,19 +394,32 @@ const consSorted=()=>[...cons].sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
 let consDraft=null;
 function consCard(){
 if(consDraft){const f=consDraft;return `<section class="c noprint" id="cons"><h2>${f.id?'Editar consulta':'Nova consulta'}</h2><label class="f">Data<input type="text" data-cf="data" value="${esc(f.data)}" placeholder="ex.: 15/03/2021, 03/2021 ou 2021" autocomplete="off"></label><label class="f">Nome do médico ou da médica<input type="text" data-cf="prof" value="${esc(f.prof)}" autocomplete="off"></label><label class="f">Medicações<textarea data-cf="meds" placeholder="Nome, dose e período, como preferir">${esc(f.meds)}</textarea></label><label class="f">Observações da consulta<textarea data-cf="obs">${esc(f.obs)}</textarea></label><p class="err" id="cErr" role="alert" hidden></p><div class="nav2"><button type="button" class="btn ghost" data-c="cancel">Cancelar</button><button type="button" class="btn" data-c="save">Salvar</button></div>${f.id?'<p style="margin:16px 0 0;text-align:center"><button type="button" class="mini" data-c="del">Excluir consulta</button></p>':''}</section>`}
-return `<section class="c noprint" id="cons"><h2>Consultas anteriores</h2><p class="hint" style="margin-bottom:14px">Histórico das consultas psiquiátricas e do que você tomou em cada época. Não se mistura com a aba Remédios e sai no final do PDF.</p>${consSorted().reverse().map(c=>`<div class="med"><b>${brDate(c.data)}${c.prof?' · '+esc(c.prof):''}</b>${c.meds?`<p class="otxt" style="margin:6px 0 0"><b>Medicações:</b> ${esc(c.meds)}</p>`:''}${c.obs?`<p class="otxt" style="margin:6px 0 0"><b>Observações:</b> ${esc(c.obs)}</p>`:''}<div class="chips" style="margin-top:10px"><button type="button" class="mini" data-c="edit" data-id="${c.id}">Editar</button></div></div>`).join('')}<p style="margin:14px 0 0"><button type="button" class="btn" data-c="new">Adicionar consulta</button></p></section>`}
+return `<section class="c noprint" id="cons"><h2>Consultas anteriores</h2><p class="hint">Histórico das consultas psiquiátricas e do que você tomou em cada época. Não se mistura com a aba Remédios.</p><p style="margin:14px 0 0"><button type="button" class="btn" data-c="new">Adicionar consulta</button></p>${cons.length?`<label class="f" style="margin-top:18px">Buscar<input type="search" id="hq" value="${esc(histQ)}" placeholder="Nome, medicação, data ou assunto" autocomplete="off"></label><p class="hint" id="hn" aria-live="polite"></p>`:''}<div id="hl" style="margin-top:14px"></div></section>
+<section class="c noprint"><h2>Exportar o histórico</h2><p class="hint" id="hx" style="margin-bottom:12px"></p><div class="chips">${cons.length?`<button type="button" class="btn" id="pdf">Salvar em PDF</button><button type="button" class="btn ghost" data-c="json">Salvar arquivo (.json)</button>`:''}<button type="button" class="btn ghost" id="im">Abrir arquivo de consultas</button></div><input type="file" id="fi" data-only="1" accept=".json,application/json" hidden></section>`}
+// Busca sem diferenciar acentos nem maiúsculas; todas as palavras precisam aparecer.
+let histQ='';
+const plain=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const consText=c=>plain([brDate(c.data),c.data.length>4?new Date(c.data.slice(0,7)+'-15T12:00').toLocaleDateString('pt-BR',{month:'long'}):'',c.prof,c.meds,c.obs].join(' '));
+function consFound(){const w=plain(histQ).split(/\s+/).filter(Boolean);return consSorted().filter(c=>{const t=consText(c);return w.every(x=>t.includes(x))})}
+function histList(){const L=consFound(),on=!!histQ.trim();
+$('#hl').innerHTML=L.reverse().map(c=>`<div class="med"><b>${brDate(c.data)}${c.prof?' · '+esc(c.prof):''}</b>${c.meds?`<p class="otxt" style="margin:6px 0 0"><b>Medicações:</b> ${esc(c.meds)}</p>`:''}${c.obs?`<p class="otxt" style="margin:6px 0 0"><b>Observações:</b> ${esc(c.obs)}</p>`:''}<div class="chips" style="margin-top:10px"><button type="button" class="mini" data-c="edit" data-id="${c.id}">Editar</button></div></div>`).join('')||`<div class="empty">${cons.length?'Nenhuma consulta encontrada.':'Nenhuma consulta registrada ainda.'}</div>`;
+if($('#hn'))$('#hn').textContent=on?`${L.length} de ${cons.length} consulta${cons.length>1?'s':''}`:`${cons.length} consulta${cons.length>1?'s':''}`;
+$('#hx').textContent=!cons.length?'Se você recebeu um arquivo de consultas, abra-o aqui.':on?'Com a busca preenchida, sai só o que foi encontrado.':'Só as consultas anteriores. Elas também saem no PDF e no backup da aba Consulta.';
+document.querySelectorAll('#pdf,[data-c="json"]').forEach(b=>b.disabled=!L.length)}
+function hist(){$('#view').innerHTML=consCard();if(!consDraft)histList()}
 function consAct(b){const a=b.dataset.c;
+if(a==='json')return saveJson({app:'diario-lisdexanfetamina',versao:3,exportado:new Date().toISOString(),consultas:consFound()},'consultas-anteriores-'+iso(new Date())+'.json','Arquivo gerado');
 if(a==='save'){const f=consDraft,data=parseBr(f.data),bad=m=>{const e=$('#cErr');e.textContent=m;e.hidden=false};
 if(!data)return bad('Escreva a data como 15/03/2021, 03/2021 ou 2021. Ela não pode ser futura.');
 if(!(f.prof.trim()||f.meds.trim()||f.obs.trim()))return bad('Preencha o nome, as medicações ou as observações.');
 const c={id:f.id||'c'+Date.now().toString(36),data,prof:f.prof.trim(),meds:f.meds.trim(),obs:f.obs.trim()},i=cons.findIndex(x=>x.id===c.id);
-i>=0?cons[i]=c:cons.push(c);saveCons();consDraft=null;toast('Consulta salva')}
+i>=0?cons[i]=c:cons.push(c);saveCons();consDraft=null;if(!f.id)histQ='';toast('Consulta salva')}
 else if(a==='del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para excluir';return}cons=cons.filter(c=>c.id!==consDraft.id);saveCons();consDraft=null;toast('Consulta excluída')}
 else if(a==='cancel')consDraft=null;
 else if(a==='new')consDraft={data:'',prof:'',meds:'',obs:''};
 else{const c=cons.find(x=>x.id===b.dataset.id);consDraft={...c,data:brDate(c.data)}}
 render();$('#cons').scrollIntoView({block:'start'})}
-const consPdf=()=>cons.length?`<h2>Observações referentes a consultas anteriores</h2>${consSorted().map(c=>`<div class="pd"><h3>${brDate(c.data)}${c.prof?' · '+esc(c.prof):''}</h3>${c.meds?`<p class="ps"><b>Medicações:</b> ${esc(c.meds)}</p>`:''}${c.obs?`<p class="ps"><b>Observações:</b> ${esc(c.obs)}</p>`:''}</div>`).join('')}`:'';
+const consPdf=(L=consSorted())=>L.length?`<h2>Observações referentes a consultas anteriores</h2>${L.map(c=>`<div class="pd"><h3>${brDate(c.data)}${c.prof?' · '+esc(c.prof):''}</h3>${c.meds?`<p class="ps"><b>Medicações:</b> ${esc(c.meds)}</p>`:''}${c.obs?`<p class="ps"><b>Observações:</b> ${esc(c.obs)}</p>`:''}</div>`).join('')}`:'';
 
 // Relatório completo para imprimir ou salvar em PDF: resumo, gráfico e todas as respostas de cada dia.
 const FIELDS=[['missnote','Observações sobre as doses'],['sb','Dormiu às'],['sw','Acordou às'],['sh','Horas dormidas'],['sq','Qualidade do sono'],['rest','Acordou descansado'],['wake','Despertares na noite'],['on','Início do efeito'],['du','Duração do benefício'],['pk','Maior benefício'],['dc','Quando o efeito diminuiu'],['ap','Apetite'],['ml','Refeições e água'],['mn','Alimentação'],['adv','Efeitos adversos'],['ai','Mais incômodo'],['an','Horário e duração dos efeitos'],['pa','Pressão'],['fc','Pulso (bpm)'],['caf','Cafeína'],['ex','Atividade física'],['ctx','Como foi o dia'],['f1','Consegui fazer'],['f2','Continuou difícil'],['f3','Observações do dia'],['sm','O dia em uma frase'],['im','Impacto geral'],['tell','Contar à médica'],['tn','O que contar']];
@@ -415,6 +429,7 @@ const nt=ALL.map((it,i)=>e.sc?.[i+1]!=null?`${it[0]}: ${e.sc[i+1]}`:'').filter(B
 const an=FIELDS.map(([k,l])=>{const x=v(e[k]);return x?`<b>${l}:</b> ${esc(x)}`:''}).filter(Boolean);
 return `<div class="pd"><h3>${fmt(d)} (${dmy(d)})</h3>${md.length?`<p><b>Doses:</b> ${esc(md.join('; '))}</p>`:''}${nt.length?`<p><b>Notas (0 a 4):</b> ${nt.join(' · ')}</p>`:''}${an.length?`<p>${an.join(' · ')}</p>`:''}</div>`}
 function buildPdf(){const ds=dates();
+if(tab==='hist'){$('#pr').innerHTML='<h1>Histórico de consultas</h1>'+(histQ.trim()?`<p>Busca: ${esc(histQ.trim())}</p>`:'')+(consPdf(consFound())||'<p>Nenhuma consulta.</p>');return}
 $('#pr').innerHTML=ds.length?`<h1>Diário do TDAH</h1><p class="ps">${esc(summary(ds))}</p><h2>Notas médias por dia</h2><div class="pc">${chart(ds,640)}</div>${phCard(ds)}<h2>Médias por item (0 a 4)</h2><p>${ALL.map((it,i)=>{const m=mean(ds.map(d=>store[d].sc?.[i+1]).filter(v=>v!=null));return m!=null?`${it[0]}: ${m.toFixed(1)}`:''}).filter(Boolean).join(' · ')||'Sem notas.'}</p><h2>Registros de cada dia</h2>${ds.map(dayReport).join('')}`:'<h1>Diário do TDAH</h1><p>Nenhum registro no diário.</p>';$('#pr').innerHTML+=consPdf()}
 window.addEventListener('beforeprint',buildPdf);
 function rel(){
@@ -422,14 +437,20 @@ const ds=dates();
 const txt=ds.length?summary(ds):'';
 const pdfBtn='<button class="btn" id="pdf">Salvar em PDF</button>';
 $('#view').innerHTML=(ds.length?`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${esc(txt)}</textarea><p class="noprint" style="margin:12px 0 0">${pdfBtn} <button class="btn ghost" id="cp">Copiar resumo</button></p><p class="noprint warn">O PDF leva este resumo, o gráfico e todas as respostas de cada dia e as consultas anteriores. Na tela que abrir, escolha “Salvar como PDF”.</p></section>
-<section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);const o=store[d].f3;return `<tr class="${o?'has':''}"><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?esc(store[d].sh)+' h':'–'}</td><td>${esc(store[d].ap||'–')}</td><td>${esc(store[d].im||'–')}</td></tr>${o?`<tr><td colspan="5" class="otd"><div class="otxt" style="margin:0"><b>Observações:</b> ${esc(o)}</div></td></tr>`:''}`}).join('')}</table></div></section>`:`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div>${cons.length?`<p style="margin:0;text-align:center">${pdfBtn}</p>`:''}</section>`)+consCard()+`
+<section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);const o=store[d].f3;return `<tr class="${o?'has':''}"><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?esc(store[d].sh)+' h':'–'}</td><td>${esc(store[d].ap||'–')}</td><td>${esc(store[d].im||'–')}</td></tr>${o?`<tr><td colspan="5" class="otd"><div class="otxt" style="margin:0"><b>Observações:</b> ${esc(o)}</div></td></tr>`:''}`}).join('')}</table></div></section>`:`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div>${cons.length?`<p style="margin:0;text-align:center">${pdfBtn}</p>`:''}</section>`)+`<section class="c noprint"><h2>Consultas anteriores</h2><p class="hint" style="margin-bottom:12px">${cons.length?`${cons.length} consulta${cons.length>1?'s':''} no histórico. ${cons.length>1?'Elas saem':'Ela sai'} no final deste PDF e no backup.`:'As consultas que você registrar no histórico saem no final deste PDF e no backup.'}</p><button type="button" class="btn ghost" data-t="hist">Abrir o histórico</button></section>`+`
 <section class="c noprint"><h2>Backup dos seus dados</h2><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Os registros ficam neste navegador. O arquivo .json é uma cópia completa que você guarda onde quiser (celular, e-mail, nuvem) e restaura quando precisar.</p><p style="margin:0 0 12px;font-size:14px"><b>${lastBk()?'Último backup: '+new Date(lastBk()).toLocaleString('pt-BR'):'Nenhum backup feito ainda.'}</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ex">Salvar backup (.json)</button><button class="btn" id="im" style="background:var(--acc2);color:#2b2200">Restaurar backup</button></div><input type="file" id="fi" accept=".json,application/json" hidden><p style="margin:12px 0 0;color:var(--mute);font-size:13px">Ao restaurar, os dias, medicamentos e consultas do arquivo substituem os iguais daqui; os demais são mantidos.</p><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn" id="bk" style="background:var(--s0)">Apagar todos os dados</button></section>`;
 }
 
 const lastBk=()=>{try{return localStorage.getItem('dlx_bk')}catch(e){return null}};
 function bkWarn(){if(!dates().length&&!cons.length)return '';const l=lastBk();const age=l?(Date.now()-new Date(l))/864e5:99;return age>7?`<p class="warn noprint">${l?'Seu último backup foi há '+Math.floor(age)+' dias.':'Você ainda não fez backup.'} Na aba “Consulta” está o botão para salvar o arquivo .json.</p>`:''}
-async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:3,exportado:new Date().toISOString(),medicamentos:meds,consultas:cons,itens:Object.fromEntries(ALL.map((it,i)=>[i+1,it[0]])),dias:store};const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const fn='diario-backup-'+iso(new Date())+'.json';let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}if(dl){try{await dl.save({filename:fn,data:blob});try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar')}return}const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='diario-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}
-function importBk(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='diario-lisdexanfetamina'||!(d.dias||Array.isArray(d.consultas)))throw 0;let n=0;const cs=cleanCons(d.consultas);
+async function saveJson(data,fn,msg){const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
+if(dl){try{await dl.save({filename:fn,data:blob})}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar');return false}}
+else{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+toast(msg);return true}
+async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:3,exportado:new Date().toISOString(),medicamentos:meds,consultas:cons,itens:Object.fromEntries(ALL.map((it,i)=>[i+1,it[0]])),dias:store};
+if(!await saveJson(data,'diario-backup-'+iso(new Date())+'.json','Backup gerado'))return;
+try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}if(tab==='rel')setTimeout(render,300)}
+function importBk(file,only){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(only){delete d.dias;delete d.medicamentos;histQ=''}if(d.app!=='diario-lisdexanfetamina'||!(d.dias||Array.isArray(d.consultas)))throw 0;let n=0;const cs=cleanCons(d.consultas);
 // Campo vazio no arquivo não apaga o que já foi escrito aqui.
 for(const c of cs){const i=cons.findIndex(x=>x.id===c.id);if(i<0){cons.push(c);continue}for(const f of ['prof','meds','obs'])if(!c[f])c[f]=cons[i][f];cons[i]=c}saveCons();consDraft=null;const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=cleanDay(d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast([n||!cs.length?n+' dias restaurados':'',cs.length?cs.length+(cs.length>1?' consultas adicionadas':' consulta adicionada'):''].filter(Boolean).join(' e '))}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
 // App aberto de um dia para o outro: ao voltar, passa para hoje. Até as 4h, deixa terminar um dia já começado.
@@ -437,8 +458,8 @@ function rollDay(){if(document.hidden)return;const t=iso(new Date());if(t===seen
 const e=store[seen];if(day===seen&&new Date().getHours()<4&&addDays(seen,1)===t&&e&&dates().includes(seen)&&!e.fin)return;
 const was=seen;seen=t;if(day===was){day=t;step=0;render();toast('Novo dia: '+fmt(t))}else render()}
 document.addEventListener('visibilitychange',rollDay);window.addEventListener('focus',rollDay);window.addEventListener('pageshow',rollDay);
-document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0]){importBk(e.target.files[0]);e.target.value=''}});
-function render(){({hoje:today,obs:obsTab,med,evo,rel})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
+document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0]){importBk(e.target.files[0],!!e.target.dataset.only);e.target.value=''}});
+function render(){({hoje:today,obs:obsTab,med,evo,rel,hist})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
 if(b.id==='stamp'){const f=document.querySelector('[data-i="f3"]'),o=f.value.replace(/\s+$/,'');f.value=(o?o+'\n':'')+hm()+' ';set('f3',f.value);f.focus();f.setSelectionRange(f.value.length,f.value.length);return}
@@ -454,7 +475,7 @@ if(b.dataset.ma)return medAct(b);
 if(b.dataset.c)return consAct(b);
 if(b.dataset.r!=null){range=+b.dataset.r;render();return}
 if(b.dataset.ms){const id=b.dataset.ms,v=b.dataset.v,nv=G().med?.[id]?.st===v?undefined:v;setDose(id,'st',nv);b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.v===nv));return}
-if(b.dataset.t){draft=consDraft=null;tab=b.dataset.t;render();window.scrollTo(0,0);return}
+if(b.dataset.t){draft=consDraft=null;histQ='';tab=b.dataset.t;render();window.scrollTo(0,0);return}
 if(b.dataset.d){const d=new Date(day+'T12:00');d.setDate(d.getDate()+ +b.dataset.d);if(iso(d)>iso(new Date()))return;day=iso(d);step=0;render();return}
 if(b.dataset.s){const n=+b.dataset.s,v=+b.dataset.v,s=E().sc;if(s[n]===v)delete s[n];else s[n]=v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',s[n]===+x.dataset.v));ring();return}
 if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v,en=E();
@@ -463,7 +484,7 @@ save();b.parentNode.querySelectorAll('.chip').forEach(x=>{const a=en[k];x.classL
 if(b.id==='cp'){const t=$('#rs');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Resumo copiado'),()=>{document.execCommand('copy');toast('Resumo copiado')})}catch(_){document.execCommand('copy');toast('Resumo copiado')}}
 if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};meds=[];cons=[];consDraft=null;save();saveMeds();saveCons();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os dados'},4000)}}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.cf){consDraft[t.dataset.cf]=t.value;return}if(t.dataset.mt){setDose(t.dataset.mt,'t',t.value);return}if(t.dataset.f){const f=t.dataset.f;if(t.dataset.n!=null)draft.doses[t.dataset.n][f]=t.value;else draft[f]=t.value;return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.id==='hq'){histQ=t.value;histList();return}if(t.dataset.cf){consDraft[t.dataset.cf]=t.value;return}if(t.dataset.mt){setDose(t.dataset.mt,'t',t.value);return}if(t.dataset.f){const f=t.dataset.f;if(t.dataset.n!=null)draft.doses[t.dataset.n][f]=t.value;else draft[f]=t.value;return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
 render();
 
 // Instalação no celular
