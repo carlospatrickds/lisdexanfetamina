@@ -74,6 +74,8 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 .med{padding:14px 0;border-top:1px solid var(--line)}.med:first-of-type{border-top:0;padding-top:0}.med b{font-weight:600}.med ul,.ev{margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
 .mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
 .ev{margin-top:10px}.ev li{display:flex;gap:8px;margin:6px 0}.ev i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/20px var(--body);text-align:center}
+section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
+.btn.rec{background:var(--s0)}.live{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:21px}
 .err{color:var(--s0);font-size:14px;margin:12px 0 0}
 @media(max-width:380px){nav{gap:4px}nav button{font-size:13px;padding:9px 2px}}
 #pr{display:none}
@@ -96,6 +98,7 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 <div class="toast" id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let store={};try{store=JSON.parse(localStorage.getItem('dlx')||'{}')}catch(e){}
 const iso=d=>d.toLocaleDateString('sv');
 let day=iso(new Date()),tab='hoje',seen=day;
@@ -165,6 +168,40 @@ function doses(){const a=activeOn(day);
 if(!a.length)return `<p class="hint">Nenhum medicamento em uso nesta data. Cadastre os que você toma, com a data em que começou.</p><p style="margin:12px 0 0"><button type="button" class="btn" data-t="med">Cadastrar medicamento</button></p>`;
 return a.map(m=>{const v=G().med?.[m.id]||{},op=v.st&&!ST.includes(v.st)?[...ST,v.st]:ST;
 return `<div class="item"><b>${esc(label(m,day))}</b><small>Dia ${daysBetween(started(m),day)+1} de uso</small><label class="f">Horário da tomada<input type="time" data-mt="${m.id}" value="${esc(v.t)}"></label><div class="lab">Como foi a dose?</div><div class="chips">${op.map(o=>`<button type="button" class="chip ${v.st===o?'on':''}" data-ms="${m.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`}).join('')+tx('missnote','Observações sobre as doses')}
+// Registrar agora: um toque grava a hora da tomada em hoje.
+const undo={};
+const hm=()=>new Date().toTimeString().slice(0,5);
+function takeNow(ids){const t=iso(new Date());if(day!==t){day=seen=t;step=0}
+for(const id of ids){const v={...(E().med?.[id]||{})};undo[t+id]=v;setDose(id,'t',hm());
+if(!v.st)setDose(id,'st',ST[0]);else if(v.st===ST[1])setDose(id,'st',undefined)}
+render();toast('Registrado às '+hm())}
+function nowCard(){if(day!==iso(new Date()))return '';const a=activeOn(day),wait=a.filter(m=>!G().med?.[m.id]?.t);
+return `<section class="c now noprint"><h2>Registrar agora</h2>${a.map(m=>{const t=G().med?.[m.id]?.t;return `<div class="nr"><div><b>${esc(label(m,day))}</b>${t?`<small>Tomado às ${esc(t)}</small>`:''}</div>${t?(undo[day+m.id]?`<button type="button" class="mini" data-un="${m.id}">Desfazer</button>`:''):`<button type="button" class="btn" data-now="${m.id}" aria-label="Tomei ${esc(m.nome)} agora">Tomei agora</button>`}</div>`}).join('')}${wait.length>1?`<p style="margin:4px 0 0"><button type="button" class="btn ghost" data-now="*" style="width:100%">Tomei todos agora</button></p>`:''}${obs('Observações de hoje')}</section>`}
+
+// Observação por voz: o navegador transcreve e o texto entra em "f3". O áudio não é guardado.
+// No iPhone o reconhecimento não funciona em apps da tela inicial e falha sem avisar no iOS 27 (WebKit 225298 e 321436): lá usamos o ditado do teclado.
+const SR=ios?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
+let rec=null;
+const obs=lab=>`${ta('f3',lab)}${SR?`<p style="margin:10px 0 0"><button type="button" class="btn ${rec?'rec':''}" data-mic>${rec?'Parar gravação':'Gravar áudio'}</button></p><p class="live" aria-live="polite"></p><p class="hint" style="font-size:13px">O áudio vira texto e não fica guardado. A transcrição é feita pelo serviço de voz do navegador, que pode enviar o áudio pela internet (no Chrome, ao Google).</p>`:`<p class="hint" style="font-size:13px;margin-top:8px">Para ditar, toque no campo e depois no microfone do teclado.</p>`}`;
+const micUI=(txt='')=>{document.querySelectorAll('[data-mic]').forEach(b=>{b.classList.toggle('rec',!!rec);b.textContent=rec?'Parar gravação':'Gravar áudio'});document.querySelectorAll('.live').forEach(x=>x.textContent=txt)};
+function addObs(R,txt){txt=txt.trim();if(!txt)return;
+const e=store[R.day]||(store[R.day]={sc:{}}),old=e.f3||'';
+e.f3=R.wrote?old+' '+txt:(old?old.replace(/\s+$/,'')+'\n':'')+R.at+' '+txt;R.wrote=true;save();
+if(day===R.day)document.querySelectorAll('[data-i="f3"]').forEach(x=>x.value=e.f3)}
+function micStart(){const R=rec={day,at:hm(),wrote:false,empty:0};
+const end=m=>{clearTimeout(R.wd);if(rec===R)rec=null;micUI(m||(R.wrote?'Texto salvo nas observações.':'Não ouvi nada. Tente de novo.'))};
+const run=()=>{const s=R.sr=new SR();let txt='',err='';s.lang='pt-BR';s.interimResults=true;s.continuous=false;
+R.wd=setTimeout(()=>{err='mudo';s.onend=null;s.onresult=null;try{s.abort()}catch(e){}end('A transcrição não respondeu. Use o microfone do teclado.')},20000);
+// Uma frase por sessão: no Android o modo contínuo repete trechos.
+s.onresult=e=>{clearTimeout(R.wd);txt=e.results[e.results.length-1][0].transcript;micUI(txt)};
+s.onerror=e=>{err=e.error};
+s.onend=()=>{clearTimeout(R.wd);addObs(R,txt);R.empty=txt.trim()?0:R.empty+1;
+if(err&&err!=='no-speech'&&err!=='aborted')return end(err==='not-allowed'?'O microfone está bloqueado. Libere o acesso nas permissões do site.':err==='network'?'A transcrição precisa de internet.':err==='audio-capture'?'Nenhum microfone encontrado.':'A transcrição não está disponível aqui. Use o microfone do teclado.');
+if(R.stop||err==='aborted'||R.empty>1)return end();run();micUI('Ouvindo…')};
+try{s.start()}catch(e){end('A transcrição não está disponível aqui. Use o microfone do teclado.')}};
+run();if(rec)micUI('Ouvindo…')}
+function micStop(){const R=rec;if(!R||R.stop)return;R.stop=true;micUI('Finalizando…');try{R.sr.stop()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)micStop()});
 const setDose=(id,k,v)=>{const e=E();const o=e.med||(e.med={});(o[id]||(o[id]={}))[k]=v;save();ring()};
 
 // Aba Remédios
@@ -214,7 +251,7 @@ const STEPS=[
 {n:'O efeito da medicação',a:'#2f8a94',h:()=>`<div class="lab">Quando começou a perceber?</div>${ch('on',['Até 30 min','30–60 min','1–2 h','Mais de 2 h','Não percebi'])}<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}<div class="lab">Período de maior benefício</div>${ch('pk',['Manhã','Início da tarde','Fim da tarde','Não identifiquei'])}<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}`},
 {n:'Apetite e efeitos adversos',a:'#b5497a',h:()=>`<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}${tx('mn','Observações sobre alimentação')}<div class="lab" style="margin-top:20px">Efeitos adversos de hoje</div>${ch('adv',ADV,true,true)}<div class="lab">Mais incômodo</div>${ch('ai',['Leve','Moderada','Intensa'])}${tx('an','Horário e duração')}${WARN}`},
 {n:'Medidas e contexto',a:'#6d8a2f',h:()=>`<div class="row3">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}${tx('caf','Cafeína')}</div>${tx('ex','Atividade física')}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}`},
-{n:'Fechamento do dia',a:'#4d56b5',h:()=>`${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${ta('f3','Outras observações, humor, acontecimentos')}${tx('sm','Seu dia em uma frase')}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}<p class="hint">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico.</p>`}
+{n:'Fechamento do dia',a:'#4d56b5',h:()=>`${ta('f1','O que consegui fazer hoje que normalmente seria difícil?')}${ta('f2','O que continuou difícil?')}${obs('Outras observações, humor, acontecimentos')}${tx('sm','Seu dia em uma frase')}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}<p class="hint">Não altere dose, horário ou frequência por conta própria. Este diário não é teste diagnóstico.</p>`}
 ];
 // Modo rápido: uma tela só. Mantém as 13 notas para as médias continuarem comparáveis entre os dois modos.
 const BP=()=>`<div class="row">${tx('pa','Pressão (ex.: 120/80)')}${tx('fc','Pulso (bpm)','number')}</div>`;
@@ -225,17 +262,17 @@ const QUICK=[
 {n:'Emoção e comportamento',a:'#c0693f',h:()=>items(EMO,10)},
 {n:'Efeito da medicação',a:'#2f8a94',h:()=>`<div class="lab">Quanto tempo durou o benefício?</div>${ch('du',['Menos de 4 h','4–6 h','6–8 h','8–12 h','Mais de 12 h','Não identifiquei'])}<div class="lab">Quando o efeito diminuiu, o que mudou?</div>${ch('dc',['Nada','Cansaço','Irritabilidade','Piora da concentração'],true)}`},
 {n:'Apetite e efeitos adversos',a:'#b5497a',h:()=>`<div class="lab">Apetite hoje</div>${ch('ap',['Sem apetite','Muito reduzido','Um pouco reduzido','Normal','Aumentado'])}<div class="lab">Fez refeições e bebeu água?</div>${ch('ml',['Sim','Em parte','Não'])}<div class="lab">Efeitos adversos de hoje</div>${ch('adv',ADV,true,true)}${WARN}`},
-{n:'Medidas e fechamento',a:'#4d56b5',h:()=>`${BP()}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}${ta('f3','Outras observações, humor, acontecimentos')}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}`}
+{n:'Medidas e fechamento',a:'#4d56b5',h:()=>`${BP()}<div class="lab">Como foi o dia?</div>${ch('ctx',['Tranquilo','Rotina normal','Muitas demandas','Estresse ou conflitos','Atípico'])}<div class="lab">Impacto geral</div>${ch('im',['Pior que o habitual','Sem diferença','Um pouco melhor','Muito melhor'])}${day===iso(new Date())?'':obs('Outras observações, humor, acontecimentos')}<div class="lab">Preciso contar algo à médica?</div>${ch('tell',['Não','Sim'])}${tx('tn','O quê?')}`}
 ];
 let quick=false;try{quick=localStorage.getItem('dlx_modo')==='rapido'}catch(e){}
 const modePick=()=>`<div class="chips noprint" style="justify-content:center;margin:10px 0">${[[1,'Rápido, em uma tela'],[0,'Completo']].map(o=>`<button type="button" class="chip ${quick===!!o[0]?'on':''}" data-q="${o[0]}" aria-pressed="${quick===!!o[0]}">${o[1]}</button>`).join('')}</div>`;
 
 function autoSleep(){const e=G();if(e.shm||!e.sb||!e.sw)return;const m=v=>{const[h,n]=v.split(':');return +h*60+ +n};const d=(m(e.sw)-m(e.sb)+1440)%1440;if(!d)return;const h=String(Math.round(d/6)/10);set('sh',h);const f=document.querySelector('[data-i="sh"]');if(f)f.value=h}
 function done(){const e=G(),x=sc(e,1,9),m=sc(e,10,13);
-$('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${bkWarn()}`}
+$('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${nowCard()}${bkWarn()}`}
 function today(){
 if(step>=STEPS.length)return done();
-const top=`${bkWarn()}<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>${modePick()}`;
+const top=`${bkWarn()}<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>${nowCard()}${modePick()}`;
 if(quick){$('#view').innerHTML=top+QUICK.map(q=>`<section class="c step" style="--a:${q.a}"><div class="stephd"><h2>${q.n}</h2></div>${q.h()}</section>`).join('')+`<p class="hint">As outras perguntas ficam no modo completo. O que você já respondeu vale nos dois.</p><div class="nav2 noprint"><button type="button" class="btn" id="fin">Finalizar e salvar</button></div>`;return}
 const s=STEPS[step];
 const dots=STEPS.map((x,i)=>`<button type="button" class="dot ${i===step?'on':''} ${i<step?'ok':''}" data-go="${i}" style="--a:${x.a}" aria-label="${x.n}"></button>`).join('');
@@ -364,6 +401,10 @@ document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0])
 function render(){({hoje:today,med,evo,rel})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
+if(b.dataset.mic!=null)return rec?micStop():micStart();
+if(b.dataset.now)return takeNow(b.dataset.now==='*'?activeOn(iso(new Date())).filter(m=>!store[iso(new Date())]?.med?.[m.id]?.t).map(m=>m.id):[b.dataset.now]);
+if(b.dataset.un){const id=b.dataset.un,v=undo[day+id];delete undo[day+id];setDose(id,'t',v.t||'');setDose(id,'st',v.st);render();toast('Registro desfeito');return}
+if(b.dataset.go!=null||b.dataset.t||b.dataset.d||b.dataset.q!=null||b.id==='fin')micStop();
 if(b.dataset.go!=null){const g=b.dataset.go;step=g==='n'?step+1:g==='p'?step-1:+g;render();window.scrollTo(0,0);return}
 if(b.id==='fin'){if(!E().fin)E().fin=new Date().toISOString();save();step=STEPS.length;render();window.scrollTo(0,0);toast('Dia salvo');return}
 if(b.dataset.q!=null){quick=b.dataset.q==='1';step=0;try{localStorage.setItem('dlx_modo',quick?'rapido':'completo')}catch(e){}render();return}
@@ -389,7 +430,6 @@ let instEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#inst').hidden=false});
 window.addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true;toast('App instalado')});
 $('#instBtn').addEventListener('click',async()=>{if(!instEv)return;const ev=instEv;instEv=null;$('#inst').hidden=true;await ev.prompt()});
-const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
 $('#instTxt').innerHTML='No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. No iPhone, o app instalado começa vazio: se você já tem registros aqui, salve o backup na aba “Consulta” e restaure-o dentro do app.';
 $('#instP').hidden=true;$('#inst').hidden=false}
