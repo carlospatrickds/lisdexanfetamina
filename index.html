@@ -119,6 +119,14 @@ const dmy=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR');
 const isDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(new Date(d+'T12:00'));
 const cleanMeds=a=>(Array.isArray(a)?a:[]).filter(m=>m&&/^[\w-]+$/.test(m.id)&&m.nome&&Array.isArray(m.doses)).map(m=>({id:m.id,nome:String(m.nome),doses:m.doses.filter(x=>x&&isDate(x.de)).map(x=>({de:x.de,dose:String(x.dose||'')})).sort((x,y)=>x.de<y.de?-1:1),fim:isDate(m.fim)?m.fim:''})).filter(m=>m.doses.length);
 let meds=null;try{const m=localStorage.getItem('dlx_meds');if(m)meds=cleanMeds(JSON.parse(m))}catch(e){}
+// Aceita de um backup só o que o diário usa: notas de 0 a 4 e textos.
+function cleanDay(e){const o={sc:{}},str=v=>typeof v==='string'||typeof v==='number';
+for(const [k,v] of Object.entries(e||{})){
+if(k==='sc'){for(let i=1;i<=ALL.length;i++){const n=v?.[i];if(Number.isInteger(n)&&n>=0&&n<=4)o.sc[i]=n}}
+else if(k==='med'){o.med={};for(const [id,x] of Object.entries(v||{}))if(/^[\w-]+$/.test(id)&&x){o.med[id]={};for(const f of ['t','st'])if(str(x[f]))o.med[id][f]=String(x[f])}}
+else if(Array.isArray(v))o[k]=v.filter(str).map(String);
+else if(str(v))o[k]=v}
+return o}
 const saveMeds=()=>{try{localStorage.setItem('dlx_meds',JSON.stringify(meds))}catch(e){}};
 const started=m=>m.doses[0].de;
 const doseOn=(m,d)=>m.doses.filter(x=>x.de<=d).pop()?.dose||'';
@@ -160,7 +168,7 @@ const ADV=["Boca seca","Dor de cabeça","Dificuldade para dormir","Ansiedade ou 
 
 const ch=(k,opts,multi,bad)=>{const v=G()[k];return `<div class="chips">`+opts.map(o=>{const on=multi?(v||[]).includes(o):v===o;return `<button type="button" class="chip ${bad?'bad':''} ${on?'on':''}" data-k="${k}" data-v="${o}" data-m="${multi?1:0}">${o}</button>`}).join('')+`</div>`};
 const tx=(k,lab,type='text',ph='')=>`<label class="f">${lab}<input type="${type}"${type==='number'?' step="any"':''} data-i="${k}" value="${(G()[k]??'').toString().replace(/"/g,'&quot;')}" placeholder="${ph}"></label>`;
-const ta=(k,lab)=>`<label class="f">${lab}<textarea data-i="${k}">${G()[k]||''}</textarea></label>`;
+const ta=(k,lab)=>`<label class="f">${lab}<textarea data-i="${k}">${esc(G()[k])}</textarea></label>`;
 const items=(arr,off)=>arr.map((it,i)=>{const n=i+off,v=G().sc[n];return `<div class="item"><b>${it[0]}</b><small>${it[1]}</small><div class="sc">`+LAB.map((l,s)=>`<button type="button" data-s="${n}" data-v="${s}" class="${v===s?'on':''}" aria-label="${it[0]}: ${l}">${s}<i>${l}</i></button>`).join('')+`</div></div>`}).join('');
 
 let step=0;
@@ -219,7 +227,7 @@ ${f.doses.map((x,i)=>`<div class="row"><label class="f">${i?'Mudou a dose em':'C
 <label class="f">Último dia de uso (deixe vazio se ainda toma)<input type="date" data-f="fim" value="${esc(f.fim)}"></label>
 <p class="err" id="mErr" role="alert" hidden></p>
 <div class="nav2"><button type="button" class="btn ghost" data-ma="cancel">Cancelar</button><button type="button" class="btn" data-ma="save">Salvar</button></div>
-${f.id?`<p style="margin:16px 0 0;text-align:center"><button type="button" class="mini" data-ma="del">Excluir cadastro</button></p>`:''}</section>`;return}
+${f.id?`<p style="margin:16px 0 0;text-align:center"><button type="button" class="mini" data-ma="del">Excluir cadastro</button></p><p class="hint" style="margin-top:8px;text-align:center">Use só se cadastrou errado. Se parou de tomar, preencha o último dia de uso.</p>`:''}</section>`;return}
 const card=m=>{const on=!m.fim||m.fim>=t,n=daysBetween(started(m),t)+1;
 return `<div class="med"><b>${esc((m.nome+' '+(doseOn(m,t)||m.doses[0].dose)).trim())}</b><ul><li>${n>0?'Começou':'Começa'} em ${dmy(started(m))}${on&&n>0?` · dia ${n}`:''}</li>${m.doses.slice(1).map((x,i)=>`<li>${dmy(x.de)}: de ${esc(m.doses[i].dose||'(não informada)')} para ${esc(x.dose||'(não informada)')}</li>`).join('')}${m.fim?`<li>Último dia: ${dmy(m.fim)}</li>`:''}</ul><div class="chips" style="margin-top:10px">${on?`<button type="button" class="mini" data-ma="dose" data-id="${m.id}">Mudou a dose</button>${m.fim?'':`<button type="button" class="mini" data-ma="stop" data-id="${m.id}">Parei de usar</button>`}`:''}<button type="button" class="mini" data-ma="edit" data-id="${m.id}">Editar</button></div></div>`};
 const cur=meds.filter(m=>!m.fim||m.fim>=t),old=meds.filter(m=>m.fim&&m.fim<t);
@@ -237,7 +245,7 @@ const m={id:f.id||'m'+Date.now().toString(36),nome,doses:ds,fim:f.fim};
 const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m);saveMeds();draft=null;render();window.scrollTo(0,0);toast('Medicamento salvo')}
 function medAct(b){const a=b.dataset.ma,t=iso(new Date());
 if(a==='save')return saveDraft();
-if(a==='del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para excluir';return}meds=meds.filter(m=>m.id!==draft.id);saveMeds();draft=null;toast('Medicamento excluído')}
+if(a==='del'){if(!b.dataset.ok){b.dataset.ok=1;const n=Object.values(store).filter(e=>e?.med?.[draft.id]).length;b.textContent=n?`Toque de novo: apaga também as doses de ${n} dia${n>1?'s':''}`:'Toque de novo para excluir';return}for(const e of Object.values(store))if(e?.med)delete e.med[draft.id];save();meds=meds.filter(m=>m.id!==draft.id);saveMeds();draft=null;toast('Medicamento excluído')}
 else if(a==='cancel')draft=null;
 else if(a==='new')draft={nome:'',doses:[{de:t,dose:''}],fim:''};
 else if(a==='rm')draft.doses.splice(+b.dataset.n,1);
@@ -300,8 +308,8 @@ while(store[iso(d)]&&Object.keys(store[iso(d)].sc||{}).length){st++;d.setDate(d.
 $('#sub').textContent=`${comboOn(iso(new Date()))||'Nenhum medicamento em uso'} · ${ds.length} dia${ds.length===1?'':'s'} registrado${ds.length===1?'':'s'}${st>1?' · sequência de '+st:''}`;
 }
 
-// Fases: dias seguidos com a mesma combinação de medicamentos e doses.
-function phases(ds){const out=[];for(const d of ds){const c=comboOn(d)||'Sem medicamento';let f=out[out.length-1];if(!f||f.c!==c)out.push(f={c,ds:[]});f.ds.push(d)}
+// Fases: dias seguidos com a mesma combinação, sem nenhuma mudança na medicação entre eles.
+function phases(ds){const out=[],at=meds.flatMap(m=>[...m.doses.map(x=>x.de),...(m.fim?[addDays(m.fim,1)]:[])]);for(const d of ds){const c=comboOn(d)||'Sem medicamento',n=at.filter(x=>x<=d).length;let f=out[out.length-1];if(!f||f.c!==c||f.n!==n)out.push(f={c,n,ds:[]});f.ds.push(d)}
 return out.map(f=>({c:f.c,ds:f.ds,x:mean(f.ds.map(d=>sc(store[d],1,9)).filter(v=>v!=null)),m:mean(f.ds.map(d=>sc(store[d],10,13)).filter(v=>v!=null))}))}
 function chart(ds,W){
 const today=iso(new Date());
@@ -336,7 +344,7 @@ $('#view').innerHTML=pick+`
 <section class="c"><h2>Notas médias por dia</h2>${chart(ds,Math.max(280,Math.min(640,$('#view').clientWidth-38)))}</section>
 ${phCard(ds)}
 <section class="c"><h2>Cada item, em média</h2>${rows.length?rows.map(r=>`<div class="bar"><div>${r[0]}<div class="t"><i style="width:${r[1]/4*100}%;background:${col(r[1])}"></i></div></div><b>${r[1].toFixed(1)}</b></div>`).join(''):'<div class="empty">Sem notas ainda.</div>'}</section>
-<section class="c"><h2>Efeitos adversos mais citados</h2>${advr.length?advr.map(a=>`<div class="bar"><div>${a[0]}<div class="t"><i style="width:${a[1]/ds.length*100}%;background:var(--s1)"></i></div></div><b>${a[1]}/${ds.length}</b></div>`).join(''):'<div class="empty">Nenhum efeito adverso registrado.</div>'}</section>`;
+<section class="c"><h2>Efeitos adversos mais citados</h2>${advr.length?advr.map(a=>`<div class="bar"><div>${esc(a[0])}<div class="t"><i style="width:${a[1]/ds.length*100}%;background:var(--s1)"></i></div></div><b>${a[1]}/${ds.length}</b></div>`).join(''):'<div class="empty">Nenhum efeito adverso registrado.</div>'}</section>`;
 }
 
 const mode=a=>{const c={};a.filter(Boolean).forEach(v=>c[v]=(c[v]||0)+1);const e=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return e?e[0]:'–'};
@@ -388,14 +396,14 @@ const ds=dates();
 if(!ds.length){$('#view').innerHTML=`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div></section>`;return}
 const txt=summary(ds);
 $('#view').innerHTML=`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${esc(txt)}</textarea><p class="noprint" style="margin:12px 0 0"><button class="btn" id="pdf">Salvar em PDF</button> <button class="btn ghost" id="cp">Copiar resumo</button></p><p class="noprint warn">O PDF leva este resumo, o gráfico e todas as respostas de cada dia. Na tela que abrir, escolha “Salvar como PDF”.</p></section>
-<section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);const o=store[d].f3;return `<tr class="${o?'has':''}"><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?store[d].sh+' h':'–'}</td><td>${store[d].ap||'–'}</td><td>${store[d].im||'–'}</td></tr>${o?`<tr><td colspan="5" class="otd"><div class="otxt" style="margin:0"><b>Observações:</b> ${esc(o)}</div></td></tr>`:''}`}).join('')}</table></div></section>
+<section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);const o=store[d].f3;return `<tr class="${o?'has':''}"><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?esc(store[d].sh)+' h':'–'}</td><td>${esc(store[d].ap||'–')}</td><td>${esc(store[d].im||'–')}</td></tr>${o?`<tr><td colspan="5" class="otd"><div class="otxt" style="margin:0"><b>Observações:</b> ${esc(o)}</div></td></tr>`:''}`}).join('')}</table></div></section>
 <section class="c noprint"><h2>Backup dos seus dados</h2><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Os registros ficam neste navegador. O arquivo .json é uma cópia completa que você guarda onde quiser (celular, e-mail, nuvem) e restaura quando precisar.</p><p style="margin:0 0 12px;font-size:14px"><b>${lastBk()?'Último backup: '+new Date(lastBk()).toLocaleString('pt-BR'):'Nenhum backup feito ainda.'}</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ex">Salvar backup (.json)</button><button class="btn" id="im" style="background:var(--acc2);color:#2b2200">Restaurar backup</button></div><input type="file" id="fi" accept=".json,application/json" hidden><p style="margin:12px 0 0;color:var(--mute);font-size:13px">Ao restaurar, os dias e medicamentos do arquivo substituem os iguais daqui; os demais são mantidos.</p><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn" id="bk" style="background:var(--s0)">Apagar registros e medicamentos</button></section>`;
 }
 
 const lastBk=()=>{try{return localStorage.getItem('dlx_bk')}catch(e){return null}};
 function bkWarn(){const ds=dates();if(!ds.length)return '';const l=lastBk();const age=l?(Date.now()-new Date(l))/864e5:99;return age>7?`<p class="warn noprint">${l?'Seu último backup foi há '+Math.floor(age)+' dias.':'Você ainda não fez backup.'} Na aba “Consulta” está o botão para salvar o arquivo .json.</p>`:''}
 async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:2,exportado:new Date().toISOString(),medicamentos:meds,itens:Object.fromEntries(ALL.map((it,i)=>[i+1,it[0]])),dias:store};const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const fn='diario-backup-'+iso(new Date())+'.json';let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}if(dl){try{await dl.save({filename:fn,data:blob});try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar')}return}const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='diario-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}toast('Backup gerado');if(tab==='rel')setTimeout(render,300)}
-function importBk(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='diario-lisdexanfetamina'||!d.dias)throw 0;let n=0;const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=Object.assign({sc:{}},d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast(n+' dias restaurados')}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
+function importBk(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='diario-lisdexanfetamina'||!d.dias)throw 0;let n=0;const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=cleanDay(d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast(n+' dias restaurados')}catch(e){toast('Arquivo inválido')}};r.readAsText(file)}
 // App aberto de um dia para o outro: ao voltar, passa para hoje. Até as 4h, deixa terminar um dia já começado.
 function rollDay(){if(document.hidden)return;const t=iso(new Date());if(t===seen)return;
 const e=store[seen];if(day===seen&&new Date().getHours()<4&&addDays(seen,1)===t&&e&&dates().includes(seen)&&!e.fin)return;
