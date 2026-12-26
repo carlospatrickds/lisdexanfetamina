@@ -5,6 +5,12 @@
 <title>Diário de acompanhamento</title>
 <meta name="claude:search" content="Diário diário interativo para acompanhar o efeito de um medicamento: sono, atenção, emoções, apetite, efeitos adversos e pressão. Mostra gráficos de evolução e gera um resumo para levar à consulta médica. Parecido com um app de habit tracker ou diário de sintomas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef3f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1a21" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Diário">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -76,6 +82,7 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 </header>
 <nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="evo">Evolução</button><button data-t="rel">Para a consulta</button></nav>
 <div id="view"></div>
+<section class="c noprint" id="inst" hidden><h2>Instalar no celular</h2><p class="hint" id="instTxt">Abra o diário por um ícone na tela inicial, em tela cheia e mesmo sem internet.</p><p style="margin:12px 0 0" id="instP"><button type="button" class="btn" id="instBtn">Instalar app</button></p></section>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -227,6 +234,17 @@ if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id=
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
 render();
+
+// Instalação no celular
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#inst').hidden=false});
+window.addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true;toast('App instalado')});
+$('#instBtn').addEventListener('click',async()=>{if(!instEv)return;const ev=instEv;instEv=null;$('#inst').hidden=true;await ev.prompt()});
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
+$('#instTxt').innerHTML='No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. No iPhone, o app instalado começa vazio: se você já tem registros aqui, salve o backup na aba “Para a consulta” e restaure-o dentro do app.';
+$('#instP').hidden=true;$('#inst').hidden=false}
 </script>
 </body>
 </html>
