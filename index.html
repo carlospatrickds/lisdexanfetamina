@@ -410,7 +410,22 @@ if($('#hn'))$('#hn').textContent=on?`${L.length} de ${cons.length} consulta${con
 if($('#hx'))$('#hx').textContent=on?'Com a busca preenchida, sai só o que foi encontrado.':'Só as consultas anteriores. Elas também saem no PDF e no backup da aba Consulta.';
 document.querySelectorAll('#pdf,[data-c="json"]').forEach(b=>b.disabled=!L.length)}
 function hist(){$('#view').innerHTML=consCard();if(!consDraft)histList()}
+// Próxima consulta: {data, hora, prof, obs}. "Consulta registrada" passa para o histórico e limpa o bloco.
+const cleanProx=o=>({data:o&&isDate(o.data)?o.data:'',hora:/^\d{2}:\d{2}$/.test(o?.hora)?o.hora:'',prof:String(o?.prof||''),obs:String(o?.obs||'')});
+let prox=cleanProx();try{prox=cleanProx(JSON.parse(localStorage.getItem('dlx_prox')))}catch(e){}
+const saveProx=()=>{try{localStorage.setItem('dlx_prox',JSON.stringify(prox))}catch(e){}};
+function proxWhen(){if(!prox.data)return 'Coloque a data quando a consulta estiver marcada.';const n=daysBetween(iso(new Date()),prox.data),d=new Date(prox.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(prox.hora?', às '+prox.hora:'');
+return n>1?`Faltam ${n} dias: ${d}.`:n===1?`É amanhã: ${d}.`:n===0?`É hoje: ${d}.`:`Foi ${d}. Se ela aconteceu, toque em Consulta registrada.`}
+const proxCard=()=>{const last=consSorted().filter(c=>c.prof).pop()?.prof||'';
+return `<section class="c step noprint" id="prox" style="--a:#7357b5"><h2 style="margin-bottom:4px">Próxima consulta</h2><p class="hint" id="pxw" aria-live="polite">${esc(proxWhen())}</p><div class="row"><label class="f">Data<input type="date" data-px="data" value="${prox.data}"></label><label class="f">Horário<input type="time" data-px="hora" value="${prox.hora}"></label></div><label class="f">Médico ou médica<input type="text" data-px="prof" value="${esc(prox.prof)}" placeholder="${esc(last)}" autocomplete="off"></label><label class="f">Assunto<input type="text" data-px="obs" value="${esc(prox.obs)}" placeholder="ex.: acompanhamento, mostrar exame" autocomplete="off"></label><p class="err" id="pxErr" role="alert" hidden></p><div class="nav2"><button type="button" class="btn" data-c="done">Consulta registrada</button></div></section>`};
+function proxDone(){const bad=m=>{const e=$('#pxErr');e.textContent=m;e.hidden=false};
+if(!prox.data)return bad('Coloque a data da consulta antes de registrar.');
+if(prox.data>iso(new Date()))return bad('Essa data ainda não chegou. Se a consulta foi antecipada, corrija a data.');
+const prof=prox.prof.trim()||consSorted().filter(c=>c.prof).pop()?.prof||'',a=prox.obs.trim();
+cons.push({id:'c'+Date.now().toString(36),data:prox.data,prof,meds:'',obs:[a&&!/[.!?]$/.test(a)?a+'.':a,prox.hora?`Horário: ${prox.hora}.`:''].filter(Boolean).join(' ')});saveCons();
+prox=cleanProx();saveProx();histQ='';tab='hist';render();window.scrollTo(0,0);toast('Consulta enviada para o histórico')}
 function consAct(b){const a=b.dataset.c;
+if(a==='done')return proxDone();
 if(a==='paste'){pasteOn=!pasteOn;render();if(pasteOn)$('#pt').focus();return}
 if(a==='pasteok')return importTxt($('#pt').value,true);
 if(a==='json')return saveJson({app:'diario-lisdexanfetamina',versao:3,exportado:new Date().toISOString(),consultas:consFound()},'consultas-anteriores-'+iso(new Date())+'.json','Arquivo gerado');
@@ -441,7 +456,7 @@ function rel(){
 const ds=dates();
 const txt=ds.length?summary(ds):'';
 const pdfBtn='<button class="btn" id="pdf">Salvar em PDF</button>';
-$('#view').innerHTML=(ds.length?`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${esc(txt)}</textarea><p class="noprint" style="margin:12px 0 0">${pdfBtn} <button class="btn ghost" id="cp">Copiar resumo</button></p><p class="noprint warn">O PDF leva este resumo, o gráfico e todas as respostas de cada dia e as consultas anteriores. Na tela que abrir, escolha “Salvar como PDF”.</p></section>
+$('#view').innerHTML=proxCard()+(ds.length?`<section class="c"><h2>Resumo para levar à consulta</h2><textarea id="rs" style="min-height:300px" readonly>${esc(txt)}</textarea><p class="noprint" style="margin:12px 0 0">${pdfBtn} <button class="btn ghost" id="cp">Copiar resumo</button></p><p class="noprint warn">O PDF leva este resumo, o gráfico e todas as respostas de cada dia e as consultas anteriores. Na tela que abrir, escolha “Salvar como PDF”.</p></section>
 <section class="c"><h2>Dia a dia</h2><div class="scroll"><table><tr><th>Data</th><th>Média</th><th>Sono</th><th>Apetite</th><th>Impacto</th></tr>${ds.slice().reverse().map(d=>{const v=sc(store[d],1,13);const o=store[d].f3;return `<tr class="${o?'has':''}"><td>${fmt(d)}</td><td><b style="color:${v!=null?col(v):'inherit'}">${v!=null?v.toFixed(1):'–'}</b></td><td>${store[d].sh?esc(store[d].sh)+' h':'–'}</td><td>${esc(store[d].ap||'–')}</td><td>${esc(store[d].im||'–')}</td></tr>${o?`<tr><td colspan="5" class="otd"><div class="otxt" style="margin:0"><b>Observações:</b> ${esc(o)}</div></td></tr>`:''}`}).join('')}</table></div></section>`:`<section class="c"><div class="empty">Quando você tiver registros, o resumo para a consulta aparece aqui.</div>${cons.length?`<p style="margin:0;text-align:center">${pdfBtn}</p>`:''}</section>`)+`<section class="c noprint"><h2>Consultas anteriores</h2><p class="hint" style="margin-bottom:12px">${cons.length?`${cons.length} consulta${cons.length>1?'s':''} no histórico. ${cons.length>1?'Elas saem':'Ela sai'} no final deste PDF e no backup.`:'As consultas que você registrar no histórico saem no final deste PDF e no backup.'}</p><button type="button" class="btn ghost" data-t="hist">Abrir o histórico</button></section>`+`
 <section class="c noprint"><h2>Backup dos seus dados</h2><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Os registros ficam neste navegador. O arquivo .json é uma cópia completa que você guarda onde quiser (celular, e-mail, nuvem) e restaura quando precisar.</p><p style="margin:0 0 12px;font-size:14px"><b>${lastBk()?'Último backup: '+new Date(lastBk()).toLocaleString('pt-BR'):'Nenhum backup feito ainda.'}</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="ex">Salvar backup (.json)</button><button class="btn" id="im" style="background:var(--acc2);color:#2b2200">Restaurar backup</button></div><input type="file" id="fi" accept=".json,application/json" hidden><p class="err" id="impErr" role="alert" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></p><p style="margin:12px 0 0;color:var(--mute);font-size:13px">Ao restaurar, os dias, medicamentos e consultas do arquivo substituem os iguais daqui; os demais são mantidos.</p><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn" id="bk" style="background:var(--s0)">Apagar todos os dados</button></section>`;
 }
@@ -452,7 +467,7 @@ async function saveJson(data,fn,msg){const blob=new Blob([JSON.stringify(data,nu
 if(dl){try{await dl.save({filename:fn,data:blob})}catch(e){if(e&&e.code!=='declined')toast('Não foi possível salvar');return false}}
 else{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 toast(msg);return true}
-async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:3,exportado:new Date().toISOString(),medicamentos:meds,consultas:cons,itens:Object.fromEntries(ALL.map((it,i)=>[i+1,it[0]])),dias:store};
+async function exportBk(){const data={app:'diario-lisdexanfetamina',versao:3,exportado:new Date().toISOString(),medicamentos:meds,consultas:cons,proxima:prox,itens:Object.fromEntries(ALL.map((it,i)=>[i+1,it[0]])),dias:store};
 if(!await saveJson(data,'diario-backup-'+iso(new Date())+'.json','Backup gerado'))return;
 try{localStorage.setItem('dlx_bk',new Date().toISOString())}catch(e){}if(tab==='rel')setTimeout(render,300)}
 function importBk(file,only){const r=new FileReader();r.onerror=()=>impMsg('O celular não deixou ler este arquivo. Use Colar texto.');r.onload=()=>importTxt(r.result,only,file);r.readAsText(file)}
@@ -461,14 +476,14 @@ const impMsg=m=>{toast(m.split('\n')[0]);const e=$('#impErr');if(e){e.textConten
 function parseLoose(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');for(const x of [t,t.slice(a,b+1),t.slice(a,b+1).replace(/[\u201c\u201d]/g,'"').replace(/[\u00a0\u200b\ufeff]/g,' ')])try{return JSON.parse(x)}catch(e){}}
 function importTxt(txt,only,file){const d=parseLoose(txt);
 const info=file?`\nLido: ${file.name}, ${file.size} bytes${txt.trim()?`, começa com: ${txt.trim().slice(0,40)}`:''}`:'';
-const temCons=Array.isArray(d?.consultas),temDias=!!d?.dias&&d.app==='diario-lisdexanfetamina';
+const doDiario=d?.app==='diario-lisdexanfetamina',temCons=Array.isArray(d?.consultas)&&(only||doDiario),temDias=!!d?.dias&&doDiario;
 const err=!txt.trim()?(file?'O arquivo chegou vazio.':'Cole o texto antes de importar.'):!d?(file?'O conteúdo deste arquivo não é o esperado.':'O texto está incompleto. Copie tudo, do primeiro { ao último }.'):only&&!temCons&&temDias?'Este backup não tem consultas.':!temCons&&!temDias||(only&&!temCons)?'Isto não é do diário.':'';
 if(err)return impMsg(err+info);
 if(only){delete d.dias;delete d.medicamentos;histQ=''}
 pasteOn=false;
 try{let n=0;const cs=cleanCons(d.consultas);
 // Campo vazio no arquivo não apaga o que já foi escrito aqui.
-for(const c of cs){const i=cons.findIndex(x=>x.id===c.id);if(i<0){cons.push(c);continue}for(const f of ['prof','meds','obs'])if(!c[f])c[f]=cons[i][f];cons[i]=c}saveCons();consDraft=null;const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=cleanDay(d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast([n||!cs.length?n+' dias restaurados':'',cs.length?cs.length+(cs.length>1?' consultas adicionadas':' consulta adicionada'):''].filter(Boolean).join(' e '))}catch(e){impMsg('Não foi possível importar.')}}
+for(const c of cs){const i=cons.findIndex(x=>x.id===c.id);if(i<0){cons.push(c);continue}for(const f of ['prof','meds','obs'])if(!c[f])c[f]=cons[i][f];cons[i]=c}saveCons();consDraft=null;if(!only&&d.proxima?.data){prox=cleanProx(d.proxima);saveProx()}const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=cleanDay(d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast([n||!cs.length?n+' dias restaurados':'',cs.length?cs.length+(cs.length>1?' consultas adicionadas':' consulta adicionada'):''].filter(Boolean).join(' e '))}catch(e){impMsg('Não foi possível importar.')}}
 // App aberto de um dia para o outro: ao voltar, passa para hoje. Até as 4h, deixa terminar um dia já começado.
 function rollDay(){if(document.hidden)return;const t=iso(new Date());if(t===seen)return;
 const e=store[seen];if(day===seen&&new Date().getHours()<4&&addDays(seen,1)===t&&e&&dates().includes(seen)&&!e.fin)return;
@@ -498,9 +513,9 @@ if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v,en=E();
 if(b.dataset.m==='1'){const a=en[k]||(en[k]=[]);const i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v)}else en[k]=en[k]===v?undefined:v;
 save();b.parentNode.querySelectorAll('.chip').forEach(x=>{const a=en[k];x.classList.toggle('on',Array.isArray(a)?a.includes(x.dataset.v):a===x.dataset.v)});ring();return}
 if(b.id==='cp'){const t=$('#rs');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Resumo copiado'),()=>{document.execCommand('copy');toast('Resumo copiado')})}catch(_){document.execCommand('copy');toast('Resumo copiado')}}
-if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};meds=[];cons=[];consDraft=null;save();saveMeds();saveCons();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os dados'},4000)}}
+if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id==='bk'){if(b.dataset.ok){store={};meds=[];cons=[];consDraft=null;prox=cleanProx();saveProx();save();saveMeds();saveCons();render();toast('Registros apagados')}else{b.dataset.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.dataset.ok='';b.textContent='Apagar todos os dados'},4000)}}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.id==='hq'){histQ=t.value;histList();return}if(t.dataset.cf){consDraft[t.dataset.cf]=t.value;return}if(t.dataset.mt){setDose(t.dataset.mt,'t',t.value);return}if(t.dataset.f){const f=t.dataset.f;if(t.dataset.n!=null)draft.doses[t.dataset.n][f]=t.value;else draft[f]=t.value;return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.id==='hq'){histQ=t.value;histList();return}if(t.dataset.px){prox[t.dataset.px]=t.value;saveProx();$('#pxw').textContent=proxWhen();$('#pxErr').hidden=true;return}if(t.dataset.cf){consDraft[t.dataset.cf]=t.value;return}if(t.dataset.mt){setDose(t.dataset.mt,'t',t.value);return}if(t.dataset.f){const f=t.dataset.f;if(t.dataset.n!=null)draft.doses[t.dataset.n][f]=t.value;else draft[f]=t.value;return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
 render();
 
 // Versão: compara a data desta página com a publicada e oferece atualizar quando o app ficou aberto.
