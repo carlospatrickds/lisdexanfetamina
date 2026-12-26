@@ -74,7 +74,7 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 .med{padding:14px 0;border-top:1px solid var(--line)}.med:first-of-type{border-top:0;padding-top:0}.med b{font-weight:600}.med ul,.ev{margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
 .mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px var(--body);cursor:pointer}
 .ev{margin-top:10px}.ev li{display:flex;gap:8px;margin:6px 0}.ev i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/20px var(--body);text-align:center}
-section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr.ok{flex-wrap:wrap;justify-content:flex-start}.nr.ok>div{flex:1 1 100%}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
+section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
 .upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:10px 14px;font-size:14px}.upd[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.rec{background:var(--s0)}.live{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:21px}
@@ -185,15 +185,14 @@ return `<div class="item"><b>${esc(label(m,day))}</b><small>Dia ${daysBetween(st
 const undo={};
 const times=v=>[v?.t,...(v?.mais||[])].filter(Boolean).join(' e ');
 const hm=()=>new Date().toTimeString().slice(0,5);
+const logged=v=>!!(v&&(times(v)||v.st));
 function takeNow(ids){const t=iso(new Date());if(day!==t){day=seen=t;step=0}
-for(const id of ids){const v={...(E().med?.[id]||{})},now=hm();
-// Já tem registro hoje: guarda mais um horário em "mais", sem apagar o primeiro.
-if(v.t){if([v.t,...(v.mais||[])].includes(now)){toast('Já registrado às '+now);return}undo[t+id]=v;setDose(id,'mais',[...(v.mais||[]),now]);continue}
-undo[t+id]=v;setDose(id,'t',now);
-if(!v.st)setDose(id,'st',ST[0]);else if(v.st===ST[1])setDose(id,'st',undefined)}
-render();toast('Registrado às '+hm())}
-function nowCard(){const a=activeOn(day);if(day!==iso(new Date())||!a.length)return '';const wait=a.filter(m=>!G().med?.[m.id]?.t);
-return `<section class="c now noprint"><h2>Registrar agora</h2>${a.map(m=>{const v=G().med?.[m.id],t=v?.t;return `<div class="nr ${t?'ok':''}"><div><b>${esc(label(m,day))}</b>${t?`<small>Tomado às ${esc(times(v))}</small>`:''}</div><button type="button" class="btn ${t?'ghost':''}" data-now="${m.id}" aria-label="${t?'Registrar novamente':'Tomei agora'}: ${esc(m.nome)}">${t?'Registrar novamente':'Tomei agora'}</button>${undo[day+m.id]?`<button type="button" class="mini" data-un="${m.id}">Desfazer</button>`:''}</div>`}).join('')}${wait.length>1?`<p style="margin:4px 0 0"><button type="button" class="btn ghost" data-now="*" style="width:100%">Tomei todos agora</button></p>`:''}</section>`}
+const go=ids.filter(id=>!logged(G().med?.[id]));
+for(const id of go){undo[t+id]={...(E().med?.[id]||{})};setDose(id,'t',hm());setDose(id,'st',ST[0])}
+render();if(go.length)toast('Registrado às '+hm())}
+// A pergunta e o botão só aparecem para o que ainda não tem registro hoje; o resto mostra só o remédio e o horário.
+function nowCard(){const a=activeOn(day);if(day!==iso(new Date())||!a.length)return '';const wait=a.filter(m=>!logged(G().med?.[m.id]));
+return `<section class="c now noprint">${wait.length?'<h2>Registrar agora?</h2>':''}${a.map(m=>{const v=G().med?.[m.id],ok=logged(v);return `<div class="nr"><div><b>${esc(label(m,day))}</b>${ok?`<small>${esc(times(v)?'Tomado às '+times(v):v.st)}</small>`:''}</div>${ok?(undo[day+m.id]?`<button type="button" class="mini" data-un="${m.id}">Desfazer</button>`:''):`<button type="button" class="btn" data-now="${m.id}" aria-label="Tomei ${esc(m.nome)} agora">Tomei agora</button>`}</div>`}).join('')}${wait.length>1?`<p style="margin:4px 0 0"><button type="button" class="btn ghost" data-now="*" style="width:100%">Tomei todos agora</button></p>`:''}</section>`}
 
 // Observação por voz: o navegador transcreve e o texto entra em "f3". O áudio não é guardado.
 // No iPhone o reconhecimento não funciona em apps da tela inicial e falha sem avisar no iOS 27 (WebKit 225298 e 321436): lá usamos o ditado do teclado.
@@ -487,7 +486,7 @@ if(only){delete d.dias;delete d.medicamentos;histQ=''}
 pasteOn=false;
 try{let n=0;const cs=cleanCons(d.consultas);
 // Campo vazio no arquivo não apaga o que já foi escrito aqui.
-for(const c of cs){const i=cons.findIndex(x=>x.id===c.id);if(i<0){cons.push(c);continue}for(const f of ['prof','meds','obs'])if(!c[f])c[f]=cons[i][f];cons[i]=c}saveCons();consDraft=null;if(!only&&d.proxima?.data){prox=cleanProx(d.proxima);saveProx()}const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=cleanDay(d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast([n||!cs.length?n+' dias restaurados':'',cs.length?cs.length+(cs.length>1?' consultas adicionadas':' consulta adicionada'):''].filter(Boolean).join(' e '))}catch(e){impMsg('Não foi possível importar.')}}
+for(const c of cs){const i=cons.findIndex(x=>x.id===c.id);if(i<0){cons.push(c);continue}for(const f of ['prof','meds','obs'])if(!c[f])c[f]=cons[i][f];cons[i]=c}saveCons();consDraft=null;if(!only){const px=cleanProx(d.proxima);if(Object.values(px).some(Boolean)){prox=px;saveProx()}}const novos={};for(const k in d.dias){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;store[k]=novos[k]=cleanDay(d.dias[k]);n++}if(Array.isArray(d.medicamentos))for(const m of cleanMeds(d.medicamentos)){const i=meds.findIndex(x=>x.id===m.id);i>=0?meds[i]=m:meds.push(m)}else fromOldDiary(novos);save();saveMeds();draft=null;render();toast([n||!cs.length?n+' dias restaurados':'',cs.length?cs.length+(cs.length>1?' consultas adicionadas':' consulta adicionada'):''].filter(Boolean).join(' e '))}catch(e){impMsg('Não foi possível importar.')}}
 // App aberto de um dia para o outro: ao voltar, passa para hoje. Até as 4h, deixa terminar um dia já começado.
 function rollDay(){if(document.hidden)return;const t=iso(new Date());if(t===seen)return;
 const e=store[seen];if(day===seen&&new Date().getHours()<4&&addDays(seen,1)===t&&e&&dates().includes(seen)&&!e.fin)return;
@@ -499,10 +498,10 @@ document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
 if(b.id==='stamp'){const f=document.querySelector('[data-i="f3"]'),o=f.value.replace(/\s+$/,'');f.value=(o?o+'\n':'')+hm()+' ';set('f3',f.value);f.focus();f.setSelectionRange(f.value.length,f.value.length);return}
 if(b.dataset.mic!=null)return rec?micStop():micStart();
-if(b.dataset.now)return takeNow(b.dataset.now==='*'?activeOn(iso(new Date())).filter(m=>!store[iso(new Date())]?.med?.[m.id]?.t).map(m=>m.id):[b.dataset.now]);
+if(b.dataset.now)return takeNow(b.dataset.now==='*'?activeOn(iso(new Date())).map(m=>m.id):[b.dataset.now]);
 if(b.dataset.un){const id=b.dataset.un;E().med[id]=undo[day+id];delete undo[day+id];save();render();toast('Registro desfeito');return}
 if(b.dataset.rmt){const v=E().med[b.dataset.rmt];v.mais.splice(+b.dataset.n,1);delete undo[day+b.dataset.rmt];save();render();return}
-if(b.dataset.go!=null||b.dataset.t||b.dataset.d||b.dataset.q!=null||b.id==='fin')micStop();
+if(b.dataset.go!=null||b.dataset.t||b.dataset.d||b.dataset.q!=null||b.id==='fin'){micStop();for(const k in undo)delete undo[k]}
 if(b.dataset.go!=null){const g=b.dataset.go;step=g==='n'?step+1:g==='p'?step-1:+g;render();window.scrollTo(0,0);return}
 if(b.id==='fin'){if(!E().fin)E().fin=new Date().toISOString();save();step=STEPS.length;render();window.scrollTo(0,0);toast('Dia salvo');return}
 if(b.dataset.q!=null){quick=b.dataset.q==='1';step=0;try{localStorage.setItem('dlx_modo',quick?'rapido':'completo')}catch(e){}render();return}
