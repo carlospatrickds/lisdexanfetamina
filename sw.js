@@ -44,6 +44,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // O vídeo é pedido em partes (resposta 206), que o cache não aceita: vai direto para a rede.
+  if (url.pathname.endsWith('.mp4')) return;
   if (FONTS.includes(url.origin)) e.respondWith(cacheFirst(req));
   else if (url.origin === location.origin) e.respondWith(networkFirst(req, req.mode === 'navigate' ? './' : req));
 });
