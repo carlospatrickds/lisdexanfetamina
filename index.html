@@ -77,6 +77,9 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
 .upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:10px 14px;font-size:14px}.upd[hidden]{display:none}
 .tut{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:14px;background:var(--card);color:var(--ink)}.tut::backdrop{background:#0009}.tuth{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.tuth h2{font-size:19px}.tut video{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 110px);margin:0 auto;border-radius:12px;background:#0f3f3b}
+.capa{position:fixed;inset:0;z-index:15;overflow:auto;display:flex;flex-direction:column;background:#0f3f3b;color:#fff;text-align:center;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(40px + env(safe-area-inset-bottom,0px))}.capa[hidden]{display:none}
+.capac{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 0}.capac img{border-radius:26px}.capac h1{font-size:clamp(28px,9.4vw,38px);margin:26px 0 14px}.frase{margin:0;max-width:21em;min-height:3em;font-size:19px;color:#d5e9e5;text-wrap:balance}
+.capab{flex:none;display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px;margin:0 auto}.capab .btn{background:#f0bf4a;color:#2b2200;padding:16px;font-size:17px}.capal{border:0;background:none;color:#fff;font:600 16px var(--body);padding:13px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.rec{background:var(--s0)}.live{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:21px}
 .err{color:var(--s0);font-size:14px;margin:12px 0 0}
@@ -89,6 +92,7 @@ section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-it
 </style>
 </head>
 <body>
+<section class="capa noprint" id="capa" aria-label="Capa"><div class="capac"><img src="icons/icon-192.png" alt="" width="112" height="112"><h1>Diário do TDAH</h1><p class="frase" id="frase"></p></div><div class="capab"><button type="button" class="btn" id="capaGo">Começar a preencher</button><button type="button" class="capal" data-tut>Ver tutorial em vídeo</button></div></section>
 <main>
 <header>
 <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .5s"/><text id="rt" x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="var(--head)">0%</text></svg>
@@ -292,14 +296,13 @@ function autoSleep(){const e=G();if(e.shm||!e.sb||!e.sw)return;const m=v=>{const
 function done(){const e=G(),x=sc(e,1,9),m=sc(e,10,13);
 $('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div style="margin-top:14px;text-align:left">${obsSeen()}</div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${nowCard()}${bkWarn()}`}
 const dayNav=()=>`<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>`;
-// Tutorial em vídeo: em destaque até o primeiro registro; depois fica só o botão do rodapé. O vídeo só é baixado quando a pessoa abre.
-const tutCard=()=>dates().length?'':`<section class="c noprint"><h2 style="margin-bottom:4px">Primeira vez aqui?</h2><p class="hint">Um vídeo de 2 minutos e meio mostra como usar o diário. Usa cerca de 6 MB de internet.</p><p style="margin:12px 0 0"><button type="button" class="btn" data-tut>Ver tutorial</button></p></section>`;
+// Tutorial em vídeo: abre pela capa ou pelo rodapé. O vídeo só é baixado quando a pessoa abre.
 function tutOpen(){const v=$('#tutV');$('#tutE').hidden=true;$('#tut').showModal();if(!v.src||v.error)v.src='tutorial.mp4';v.play().catch(()=>{})}
 $('#tutV').addEventListener('error',()=>{$('#tutE').hidden=false});
 $('#tut').addEventListener('close',()=>$('#tutV').pause());
 function today(){
 if(step>=STEPS.length)return done();
-const top=`${tutCard()}${bkWarn()}${dayNav()}${nowCard()}${modePick()}`;
+const top=`${bkWarn()}${dayNav()}${nowCard()}${modePick()}`;
 if(quick){$('#view').innerHTML=top+QUICK.map(q=>`<section class="c step" style="--a:${q.a}"><div class="stephd"><h2>${q.n}</h2></div>${q.h()}</section>`).join('')+`<p class="hint">As outras perguntas ficam no modo completo. O que você já respondeu vale nos dois.</p><div class="nav2 noprint"><button type="button" class="btn" id="fin">Finalizar e salvar</button></div>`;return}
 const s=STEPS[step];
 const dots=STEPS.map((x,i)=>`<button type="button" class="dot ${i===step?'on':''} ${i<step?'ok':''}" data-go="${i}" style="--a:${x.a}" aria-label="${x.n}"></button>`).join('');
@@ -531,6 +534,31 @@ if(b.id==='ex')return exportBk();if(b.id==='im')return $('#fi').click();if(b.id=
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='dt'){if(t.value){day=t.value;step=0;render()}return}if(t.id==='hq'){histQ=t.value;histList();return}if(t.dataset.px){prox[t.dataset.px]=t.value;saveProx();$('#pxw').textContent=proxWhen();$('#pxErr').hidden=true;return}if(t.dataset.cf){consDraft[t.dataset.cf]=t.value;return}if(t.dataset.mt){setDose(t.dataset.mt,'t',t.value);return}if(t.dataset.f){const f=t.dataset.f;if(t.dataset.n!=null)draft.doses[t.dataset.n][f]=t.value;else draft[f]=t.value;return}if(t.dataset.i){set(t.dataset.i,t.value);const k=t.dataset.i;if(k==='sh'){if(t.value==='')delete E().shm;else E().shm=1;save()}if(k==='sb'||k==='sw')autoSleep()}});
 render();
+
+// Capa: aparece quando o app é aberto, com uma frase diferente da última vez.
+const FRASES=[
+'Um dia de cada vez. Hoje já conta.',
+'Você não precisa fazer tudo. Só o próximo passo.',
+'Pequenos registros mostram grandes caminhos.',
+'Esqueceu ontem? Tudo bem. Recomece de onde está.',
+'Dias difíceis também merecem ser anotados.',
+'Feito com calma também é feito.',
+'Cuidar de você também é uma tarefa importante.',
+'Não precisa ser perfeito. Precisa ser seu.',
+'Observar como você está já é um jeito de se cuidar.',
+'Seu ritmo é válido. Siga nele.',
+'Cada anotação ajuda você a se entender melhor.',
+'Celebre o que deu certo hoje, mesmo que pareça pouco.',
+'Uma nota baixa não define você. Ela só conta como foi o dia.',
+'Respire fundo. Dois minutinhos já bastam por agora.',
+'Você já começou: abriu o diário.'];
+const themes=[...document.querySelectorAll('meta[name="theme-color"]')].map(m=>[m,m.content]);
+function capaClose(){$('#capa').hidden=true;$('main').inert=false;document.documentElement.style.overflow='';themes.forEach(([m,c])=>m.content=c);tab='hoje';step=0;render();window.scrollTo(0,0)}
+{let u=-1;try{u=+(localStorage.getItem('dlx_frase')??-1)}catch(e){}
+let i=Math.floor(Math.random()*FRASES.length);if(i===u)i=(i+1)%FRASES.length;
+try{localStorage.setItem('dlx_frase',i)}catch(e){}
+$('#frase').textContent=FRASES[i];$('main').inert=true;document.documentElement.style.overflow='hidden';themes.forEach(([m])=>m.content='#0f3f3b');
+$('#capaGo').addEventListener('click',capaClose)}
 
 // Versão: compara a data desta página com a publicada e oferece atualizar quando o app ficou aberto.
 const built=new Date(document.lastModified);
