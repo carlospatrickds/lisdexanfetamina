@@ -76,6 +76,7 @@ section.c.step{background:color-mix(in srgb,var(--a) 14%,var(--card));border-col
 .ev{margin-top:10px}.ev li{display:flex;gap:8px;margin:6px 0}.ev i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/20px var(--body);text-align:center}
 section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-of-type{border-top:0;padding-top:0}.nr b{font-weight:600;overflow-wrap:anywhere;min-width:0}.nr .btn,.nr .mini{flex:none}.nr small{display:block;color:var(--acc);font-size:14px;font-weight:600}
 .upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:10px 14px;font-size:14px}.upd[hidden]{display:none}
+.tut{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:14px;background:var(--card);color:var(--ink)}.tut::backdrop{background:#0009}.tuth{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.tuth h2{font-size:19px}.tut video{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 110px);margin:0 auto;border-radius:12px;background:#0f3f3b}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.rec{background:var(--s0)}.live{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:21px}
 .err{color:var(--s0);font-size:14px;margin:12px 0 0}
@@ -96,9 +97,11 @@ section.c.now{border-color:var(--acc);border-width:2px}.nr{display:flex;align-it
 <nav class="noprint"><button data-t="hoje">Hoje</button><button data-t="obs">Observações</button><button data-t="med">Remédios</button><button data-t="evo">Evolução</button><button data-t="rel">Consulta</button><button data-t="hist">Histórico</button></nav>
 <div id="view"></div>
 <section class="c noprint" id="inst" hidden><h2>Instalar no celular</h2><p class="hint" id="instTxt">Abra o diário por um ícone na tela inicial, em tela cheia e mesmo sem internet.</p><p style="margin:12px 0 0" id="instP"><button type="button" class="btn" id="instBtn">Instalar app</button></p></section>
+<p class="noprint" style="margin:20px 0 0;text-align:center"><button type="button" class="mini" data-tut>Ver tutorial em vídeo</button></p>
 <p class="hint noprint" id="ver" style="text-align:center;font-size:13px;margin-top:20px"></p>
 </main>
 <div class="upd noprint" id="upd" hidden><span>Há uma versão nova do diário.</span><button type="button" class="mini" id="updBtn">Atualizar</button></div>
+<dialog class="tut noprint" id="tut" aria-labelledby="tutH"><div class="tuth"><h2 id="tutH">Como usar o diário</h2><button type="button" class="mini" data-tutx>Fechar</button></div><video id="tutV" controls playsinline preload="none" poster="tutorial.jpg" width="720" height="1280"></video><p class="err" id="tutE" role="alert" hidden>Não foi possível abrir o vídeo. Verifique a internet e tente de novo.</p></dialog>
 <div id="pr"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -289,9 +292,14 @@ function autoSleep(){const e=G();if(e.shm||!e.sb||!e.sw)return;const m=v=>{const
 function done(){const e=G(),x=sc(e,1,9),m=sc(e,10,13);
 $('#view').innerHTML=`<section class="c done" style="--a:var(--acc)"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="var(--soft)" stroke="var(--acc)" stroke-width="3"/><path d="M22 37l10 10 18-21" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:10px">Dia salvo</h2><p style="color:var(--mute);margin:4px 0 16px">${fmt(day)} registrado neste aparelho.</p><div class="stat" style="grid-template-columns:1fr 1fr"><div><b>${x!=null?x.toFixed(1):'–'}</b><span>Atenção e execução</span></div><div><b>${m!=null?m.toFixed(1):'–'}</b><span>Emoção e energia</span></div></div><div style="margin-top:14px;text-align:left">${obsSeen()}</div><div class="nav2"><button class="btn ghost" data-go="0">Revisar respostas</button><button class="btn" data-t="evo">Ver evolução</button></div></section>${nowCard()}${bkWarn()}`}
 const dayNav=()=>`<div class="dayhead noprint"><button data-d="-1" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" max="${iso(new Date())}"><button data-d="1" aria-label="Próximo dia">›</button></div>`;
+// Tutorial em vídeo: em destaque até o primeiro registro; depois fica só o botão do rodapé. O vídeo só é baixado quando a pessoa abre.
+const tutCard=()=>dates().length?'':`<section class="c noprint"><h2 style="margin-bottom:4px">Primeira vez aqui?</h2><p class="hint">Um vídeo de 2 minutos e meio mostra como usar o diário. Usa cerca de 6 MB de internet.</p><p style="margin:12px 0 0"><button type="button" class="btn" data-tut>Ver tutorial</button></p></section>`;
+function tutOpen(){const v=$('#tutV');$('#tutE').hidden=true;$('#tut').showModal();if(!v.src||v.error)v.src='tutorial.mp4';v.play().catch(()=>{})}
+$('#tutV').addEventListener('error',()=>{$('#tutE').hidden=false});
+$('#tut').addEventListener('close',()=>$('#tutV').pause());
 function today(){
 if(step>=STEPS.length)return done();
-const top=`${bkWarn()}${dayNav()}${nowCard()}${modePick()}`;
+const top=`${tutCard()}${bkWarn()}${dayNav()}${nowCard()}${modePick()}`;
 if(quick){$('#view').innerHTML=top+QUICK.map(q=>`<section class="c step" style="--a:${q.a}"><div class="stephd"><h2>${q.n}</h2></div>${q.h()}</section>`).join('')+`<p class="hint">As outras perguntas ficam no modo completo. O que você já respondeu vale nos dois.</p><div class="nav2 noprint"><button type="button" class="btn" id="fin">Finalizar e salvar</button></div>`;return}
 const s=STEPS[step];
 const dots=STEPS.map((x,i)=>`<button type="button" class="dot ${i===step?'on':''} ${i<step?'ok':''}" data-go="${i}" style="--a:${x.a}" aria-label="${x.n}"></button>`).join('');
@@ -496,6 +504,8 @@ document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0])
 function render(){({hoje:today,obs:obsTab,med,evo,rel,hist})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));ring()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;
+if(b.dataset.tut!=null){micStop();return tutOpen()}
+if(b.dataset.tutx!=null)return $('#tut').close();
 if(b.id==='stamp'){const f=document.querySelector('[data-i="f3"]'),o=f.value.replace(/\s+$/,'');f.value=(o?o+'\n':'')+hm()+' ';set('f3',f.value);f.focus();f.setSelectionRange(f.value.length,f.value.length);return}
 if(b.dataset.mic!=null)return rec?micStop():micStart();
 if(b.dataset.now)return takeNow(b.dataset.now==='*'?activeOn(iso(new Date())).map(m=>m.id):[b.dataset.now]);
